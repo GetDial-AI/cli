@@ -2,9 +2,9 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.GetDial-AI/dial",
   "title": "Dial",
-  "description": "Communication stack for AI agents: SMS, AI voice calls, phone numbers, and account events.",
-  "version": "1.2.0",
-  "websiteUrl": "https://getdial.ai",
+  "description": "Real phone numbers for AI agents: SMS, iMessage, WhatsApp, AI voice calls, and inbound events.",
+  "version": "1.3.0",
+  "websiteUrl": "https://docs.getdial.ai/integrations/tools/mcp",
   "repository": {
     "url": "https://github.com/GetDial-AI/cli",
     "source": "github"

@@ -45,7 +45,7 @@ plugins/dial/       Grok Bot / Grok Build / Cursor plugin (remote MCP, skills, s
 .cursor-plugin/     marketplace entry pointing at plugins/dial
 plugin.json         Agent Plugins manifest for this repo (agent-plugins.org)
 mcp.json            Agent Plugins MCP config: remote and local Dial MCP servers
-server.json         MCP Registry entry for the remote server
+server.json         old io.github MCP Registry entry (retired; the live entry is ai.getdial/dial)
 scripts/            validate-plugin.mjs (checks plugins/dial)
 ```
 
@@ -83,8 +83,8 @@ in that order.
   there.
 - Add or update the colocated `*.test.ts` when you change behavior.
 - **Version bumps:** CI requires a strictly greater `package.json` version whenever a PR touches
-  `src/`, `package.json` or `package-lock.json`. Any change to `server.json` must bump its own
-  `version` too.
+  `src/`, `package.json` or `package-lock.json`. `server.json` is no longer published from this
+  repo; the official MCP Registry entry is `ai.getdial/dial`.
 - Commit and PR titles say what the change does in plain words (for example
   `cli: Add --channel to dial group create`).
 
