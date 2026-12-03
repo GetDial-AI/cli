@@ -103,6 +103,13 @@ export const phoneNumberSchema = z
           "paused",
           "offline",
         ]),
+        mode: z
+          .enum(["inbound_first", "outbound_first"])
+          .optional()
+          .describe(
+            "inbound_first: can message only people who messaged it first (anything else is refused with " +
+              "whatsapp_inbound_first); outbound_first: can start conversations with anyone",
+          ),
         error: z
           .string()
           .nullable()

@@ -142,15 +142,67 @@ describe("group list and the group/channel flags", () => {
     assert.equal(errored.filter((e) => e.includes("--channel must be one of")).length, 2);
   });
 
-  it("refuses --whatsapp without --include-imessage, naming the requirement", async () => {
+  it("--whatsapp alone buys a WhatsApp line and says when it is inbound-first", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    api = await startMockApi((m, u, body) => {
+      if (m !== "POST" || u !== "/api/v1/numbers") return undefined;
+      bodies.push(JSON.parse(body));
+      return {
+        status: 200,
+        json: {
+          number: {
+            id: "pn_wa",
+            number: "+15550001111",
+            country: "US",
+            whatsapp: {
+              status: "ready",
+              mode: "inbound_first",
+              error: null,
+              retryAvailableAt: null,
+            },
+          },
+        },
+      };
+    });
+    process.env.DIAL_API_URL = api.url;
     auth();
+
     const code = await runNumberPurchase({
       inboundInstruction: "hi",
       explicitProgrammaticConsent: "consented",
       whatsapp: true,
+      areaCode: "415",
       json: false,
     });
-    assert.equal(code, 2);
-    assert.match(errored.join("\n"), /--whatsapp requires --include-imessage/);
+    assert.equal(code, 0);
+    assert.deepEqual(bodies[0].capabilities, ["sms", "whatsapp"]);
+    // Not the iMessage add-on flag, and no area code: a WhatsApp line ignores it.
+    assert.equal(bodies[0].whatsapp, undefined);
+    assert.equal(bodies[0].areaCode, undefined);
+    assert.match(logged.join("\n"), /inbound-first/);
+  });
+
+  it("--whatsapp with --include-imessage stays the iMessage add-on", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    api = await startMockApi((m, u, body) => {
+      if (m !== "POST" || u !== "/api/v1/numbers") return undefined;
+      bodies.push(JSON.parse(body));
+      return {
+        status: 200,
+        json: { number: { id: "pn_im", number: "+15550002222", country: "US" } },
+      };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    await runNumberPurchase({
+      inboundInstruction: "hi",
+      explicitProgrammaticConsent: "consented",
+      includeImessage: true,
+      whatsapp: true,
+      json: true,
+    });
+    assert.deepEqual(bodies[0].capabilities, ["sms", "call", "imessage"]);
+    assert.equal(bodies[0].whatsapp, true);
   });
 });

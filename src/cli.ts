@@ -311,7 +311,7 @@ number
   )
   .option(
     "--whatsapp",
-    "also connect WhatsApp to the new line (beta, enabled per account). Requires --include-imessage: WhatsApp is a channel on an iMessage line",
+    "buy a WhatsApp line (SMS + WhatsApp, no calls; $150/mo). With --include-imessage, an iMessage number with WhatsApp added ($300/mo). Inbound-first unless your account is enabled for outbound-first lines",
   )
   .option(
     "--calling <on|off>",
@@ -338,7 +338,7 @@ number
 number
   .command("whatsapp <number>")
   .description(
-    "Connect WhatsApp to a number you already hold (beta, enabled per account). POST /api/v1/numbers/<id>/whatsapp.",
+    "Connect WhatsApp to an iMessage number you already hold (+$50/mo). POST /api/v1/numbers/<id>/whatsapp.",
   )
   .option("--json", "machine-readable output")
   .action(async (number: string, opts) =>
