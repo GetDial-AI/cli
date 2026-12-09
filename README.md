@@ -2,7 +2,7 @@
 
 [![smithery badge](https://smithery.ai/badge/getdial-ai/dial)](https://smithery.ai/servers/getdial-ai/dial)
 
-The official command-line interface for [Dial](https://getdial.ai) — a communication stack for AI agents. Provision phone numbers, send SMS, place AI voice calls, and react to inbound events, all from your terminal. The CLI wraps the [Dial REST API](https://docs.getdial.ai) so you never have to write HTTP code.
+The official command-line interface for [Dial](https://getdial.ai/?utm_source=github&utm_medium=referral&utm_campaign=geo_listings&utm_content=readme_cli) — a communication stack for AI agents. Provision phone numbers, send SMS, place AI voice calls, and react to inbound events, all from your terminal. The CLI wraps the [Dial REST API](https://docs.getdial.ai) so you never have to write HTTP code.
 
 ## Installation
 
@@ -106,6 +106,10 @@ Supported agents: `claude-code`, `cursor`, `codex`, `opencode`, `pi`, `openclaw`
 ## Grok Bot and Cursor plugin
 
 [`plugins/dial`](plugins/dial) is a plugin for Grok Bot, Grok Build and Cursor. It connects the agent to the hosted MCP server at `https://getdial.ai/mcp` (browser sign-in, no CLI or API key needed) and adds skills plus four commands: `/dial-inbox`, `/dial-followups`, `/dial-report` and `/dial-call-summary`. Check it with `node scripts/validate-plugin.mjs`.
+
+## ChatGPT
+
+Dial is available as an app in ChatGPT: [Dial on ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6afe9a5a78d481918547068a3234713c).
 
 ## Local MCP server
 
