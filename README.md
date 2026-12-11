@@ -103,6 +103,16 @@ dial auth verify-otp --code 123456 --agent claude-code
 
 Supported agents: `claude-code`, `cursor`, `codex`, `opencode`, `pi`, `openclaw`, `nanoclaw`, `hermes`.
 
+The [`skills`](skills) folder also has focused skills for single jobs, each built on the `dial` CLI:
+
+- [`dial-send-sms`](skills/dial-send-sms/SKILL.md): send an SMS, attach media, confirm delivery.
+- [`dial-imessage`](skills/dial-imessage/SKILL.md): iMessage numbers, typing indicators, replies, reactions, polls and groups.
+- [`dial-whatsapp`](skills/dial-whatsapp/SKILL.md): WhatsApp lines, sending, groups and line status.
+- [`dial-inbound-events`](skills/dial-inbound-events/SKILL.md): wait for replies and calls, the listen service, local handlers and webhooks.
+- [`dial-phone-numbers`](skills/dial-phone-numbers/SKILL.md): list, buy and configure numbers, call forwarding and allow lists.
+
+Install them with any agent that reads `SKILL.md` folders, for example `npx skills add GetDial-AI/cli`.
+
 ## Grok Bot and Cursor plugin
 
 [`plugins/dial`](plugins/dial) is a plugin for Grok Bot, Grok Build and Cursor. It connects the agent to the hosted MCP server at `https://getdial.ai/mcp` (browser sign-in, no CLI or API key needed) and adds skills plus four commands: `/dial-inbox`, `/dial-followups`, `/dial-report` and `/dial-call-summary`. Check it with `node scripts/validate-plugin.mjs`.
