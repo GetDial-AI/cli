@@ -68,6 +68,7 @@ export async function runCallGet(opts: CallGetOptions): Promise<number> {
     console.log(`direction:  ${c.direction}`);
     console.log(`from:       ${c.from}`);
     console.log(`to:         ${c.to}`);
+    if (c.forwardedFrom) console.log(`forwarded:  from ${c.forwardedFrom}`);
     console.log(`status:     ${callStatusLabel(c.status)}`);
     if (c.failureReason) {
       const description = describeFailureReason(c.failureReason);

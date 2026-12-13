@@ -309,6 +309,14 @@ export const callSchema = z
     id: z.string(),
     from: z.string(),
     to: z.string(),
+    forwardedFrom: z
+      .string()
+      .nullish()
+      .describe(
+        "Inbound only: the line that forwarded this call to your Dial number (E.164), for telling " +
+          "apart calls several lines forward to one number. Null when not forwarded or the carrier " +
+          "did not report it (best effort).",
+      ),
     direction: z.string().optional(),
     status: statusSchema,
     duration: z.number().nullish(),
