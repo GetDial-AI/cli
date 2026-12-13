@@ -174,3 +174,48 @@ describe("call get: status label and failure reason", () => {
     assert.deepEqual(JSON.parse(logged[0]), { ok: true, call });
   });
 });
+
+describe("call get: forwarding line", () => {
+  beforeEach(() => {
+    tmp = mkdtempSync(join(tmpdir(), "dial-call-get-fwd-"));
+    process.env.HOME = tmp;
+    delete process.env.XDG_DATA_HOME;
+    logged = [];
+    console.log = (...a: unknown[]) => void logged.push(a.join(" "));
+  });
+  afterEach(async () => {
+    console.log = realLog;
+    rmSync(tmp, { recursive: true, force: true });
+    if (api) await api.close();
+    delete process.env.DIAL_API_URL;
+  });
+
+  const inbound = {
+    id: "c9",
+    direction: "inbound",
+    from: "+14155550123",
+    to: "+14155559876",
+    duration: 10,
+    createdAt: "2026-12-13T00:00:00Z",
+    instruction: null,
+    status: { state: "Terminated", terminationType: "completed", label: "Completed" },
+  };
+
+  it("shows the line that forwarded the call when there is one", async () => {
+    api = await serveCall({ ...inbound, forwardedFrom: "+14155550188" });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    assert.equal(await runCallGet({ callId: "c9", json: false }), 0);
+    assert.ok(logged.join("\n").includes("+14155550188"));
+  });
+
+  it("prints nothing about forwarding when forwardedFrom is null", async () => {
+    api = await serveCall({ ...inbound, forwardedFrom: null });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    assert.equal(await runCallGet({ callId: "c9", json: false }), 0);
+    assert.ok(!logged.join("\n").includes("forwarded"));
+  });
+});
