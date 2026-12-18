@@ -15,6 +15,9 @@ import { getCallTool } from "./tools/get-call.ts";
 import { listCallsTool } from "./tools/list-calls.ts";
 import { startTypingTool } from "./tools/start-typing.ts";
 import { stopTypingTool } from "./tools/stop-typing.ts";
+import { requestLocationTool } from "./tools/request-location.ts";
+import { getLocationTool } from "./tools/get-location.ts";
+import { listLocationsTool } from "./tools/list-locations.ts";
 import { authVerifyOtpTool } from "./tools/auth-verify-otp.ts";
 import { setNumberPropertiesTool } from "./tools/set-number-properties.ts";
 import { phoneNumberSchema } from "./schemas.ts";
@@ -163,6 +166,24 @@ describe("mcp tools", () => {
       out.safeParse({ id: "pn_1", number: "+14155550123", forwardTo: null }).success,
       true,
     );
+  });
+
+  it("location tools take the contract's args: address required only on get_location", () => {
+    const request = z.object(requestLocationTool.config.inputSchema as z.ZodRawShape).strict();
+    assert.equal(request.safeParse({ toNumber: "+14155550123" }).success, true);
+    assert.equal(
+      request.safeParse({ groupId: "grp_1", address: "+14155550123", fromNumber: "pn_1" }).success,
+      true,
+    );
+    assert.equal(request.safeParse({ toNumber: "+14155550123", to: "x" }).success, false);
+
+    const get = z.object(getLocationTool.config.inputSchema as z.ZodRawShape).strict();
+    assert.equal(get.safeParse({ address: "+14155550123" }).success, true);
+    assert.equal(get.safeParse({ fromNumber: "pn_1" }).success, false, "address required");
+
+    const list = z.object(listLocationsTool.config.inputSchema as z.ZodRawShape).strict();
+    assert.equal(list.safeParse({}).success, true);
+    assert.equal(list.safeParse({ fromNumber: "Support line" }).success, true);
   });
 
   it("send_message and place_call accept the flexible fromNumber selector", () => {

@@ -428,3 +428,35 @@ export const localTargetSchema = z
     target: z.object({}).passthrough(),
   })
   .passthrough();
+
+/**
+ * A contact's shared location. Mirrors the hosted server's `locationSchema`. Read live
+ * on every call (Dial stores no copy), so coordinates can be null while still sharing.
+ */
+export const locationSchema = z.object({
+  address: z.string().describe("The contact's phone (E.164) or email"),
+  name: z.string().nullable().describe("The contact's name, if known"),
+  latitude: z
+    .number()
+    .nullable()
+    .describe("Null even while sharing when no fix is available yet (e.g. still locating)"),
+  longitude: z.number().nullable(),
+  accuracyMeters: z.number().nullable().describe("Horizontal accuracy radius in meters"),
+  shortAddress: z
+    .string()
+    .nullable()
+    .describe('Short human-readable place, e.g. "San Francisco, CA"'),
+  longAddress: z.string().nullable().describe("Full street address"),
+  locating: z.boolean().describe("True while a fresh fix is being located"),
+  freshness: z
+    .enum(["live", "approximate", "legacy", "unknown"])
+    .describe(
+      "live = continuously updated; approximate = lower-precision or less recent fix; " +
+        "legacy = from an older sharing mode; unknown = not reported",
+    ),
+  locatedAt: z.string().nullable().describe("ISO-8601: when this fix was taken"),
+  expiresAt: z
+    .string()
+    .nullable()
+    .describe("ISO-8601: when the contact's sharing ends; null = indefinitely or unknown"),
+});

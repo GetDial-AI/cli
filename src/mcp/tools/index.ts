@@ -11,6 +11,9 @@ import { listGroupsTool } from "./list-groups.ts";
 import { createGroupTool } from "./create-group.ts";
 import { listContactsTool } from "./list-contacts.ts";
 import { lookupNumberTool } from "./lookup-number.ts";
+import { requestLocationTool } from "./request-location.ts";
+import { getLocationTool } from "./get-location.ts";
+import { listLocationsTool } from "./list-locations.ts";
 import { placeCallTool } from "./place-call.ts";
 import { listCallsTool } from "./list-calls.ts";
 import { getCallTool } from "./get-call.ts";
@@ -60,6 +63,9 @@ export const tools: ToolModule[] = [
   createGroupTool,
   listContactsTool,
   lookupNumberTool,
+  requestLocationTool,
+  getLocationTool,
+  listLocationsTool,
   placeCallTool,
   listCallsTool,
   getCallTool,
