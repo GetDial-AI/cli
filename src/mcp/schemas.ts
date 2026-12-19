@@ -182,14 +182,40 @@ export const groupSchema = z.object({
     .string()
     .optional()
     .describe("ISO-8601: when Dial first learned of this group (a join, or its first message)"),
-  messageCount: z.number().int().optional().describe("Messages in the group, each counted once; 0 when nobody has written in it"),
-  lastAt: z.string().nullable().optional().describe("ISO-8601 of the most recent message, or null when there is none"),
-  lastDirection: z.enum(["inbound", "outbound"]).nullable().optional().describe("Whether the most recent message came from a participant or from your line"),
-  lastFrom: z.string().nullable().optional().describe("Who sent the most recent message, as its `from`: a participant, or your line"),
-  lastPhoneNumberId: z.string().nullable().optional().describe("Which of your numbers the most recent message was on"),
-  lastBody: z.string().optional().describe("The most recent message's text; empty for none, media-only, or redacted"),
+  messageCount: z
+    .number()
+    .int()
+    .optional()
+    .describe("Messages in the group, each counted once; 0 when nobody has written in it"),
+  lastAt: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("ISO-8601 of the most recent message, or null when there is none"),
+  lastDirection: z
+    .enum(["inbound", "outbound"])
+    .nullable()
+    .optional()
+    .describe("Whether the most recent message came from a participant or from your line"),
+  lastFrom: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Who sent the most recent message, as its `from`: a participant, or your line"),
+  lastPhoneNumberId: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Which of your numbers the most recent message was on"),
+  lastBody: z
+    .string()
+    .optional()
+    .describe("The most recent message's text; empty for none, media-only, or redacted"),
   lastMediaCount: z.number().int().optional().describe("Attachments on the most recent message"),
-  lastRedacted: z.boolean().optional().describe("True when data retention cleared the most recent message's content"),
+  lastRedacted: z
+    .boolean()
+    .optional()
+    .describe("True when data retention cleared the most recent message's content"),
 });
 
 /**
