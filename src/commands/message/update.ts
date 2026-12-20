@@ -22,7 +22,9 @@ export type MessageUpdateOptions = Pick<
 /** `dial message update <id>` — update an iMessage app card you sent, in place. */
 export async function runMessageUpdate(opts: MessageUpdateOptions): Promise<number> {
   if (opts.appUrl === undefined) {
-    console.error("error: --app-url is required: give the card's full new content (the same --app-* flags as `dial message`).");
+    console.error(
+      "error: --app-url is required: give the card's full new content (the same --app-* flags as `dial message`).",
+    );
     return 2;
   }
   const card = buildCard({ ...opts, json: opts.json });

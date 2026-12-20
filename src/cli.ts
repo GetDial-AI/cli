@@ -493,16 +493,28 @@ const message = program
     "--app-url <url>",
     "send an iMessage app card that opens this https:// link (iMessage numbers only); alone, it opens in a ready-made iMessage app",
   )
-  .option("--app-name <name>", "your iMessage app's display name (with --app-team-id and --app-extension-id)")
+  .option(
+    "--app-name <name>",
+    "your iMessage app's display name (with --app-team-id and --app-extension-id)",
+  )
   .option("--app-team-id <id>", "your app's 10-character Apple Team ID")
   .option("--app-extension-id <id>", "your app's iMessage extension bundle identifier")
-  .option("--app-store-id <id>", "your app's App Store ID, so recipients without it are offered the install")
+  .option(
+    "--app-store-id <id>",
+    "your app's App Store ID, so recipients without it are offered the install",
+  )
   .option("--app-live", "render your app's live UI in the conversation bubble")
   .option("--app-caption <text>", "card caption (top-left, bold); your own app only")
   .option("--app-subcaption <text>", "card text below the caption; your own app only")
-  .option("--app-image-url <url>", "public JPEG (at most 2 MB) shown on the card; needs --app-image-title")
+  .option(
+    "--app-image-url <url>",
+    "public JPEG (at most 2 MB) shown on the card; needs --app-image-title",
+  )
   .option("--app-image-title <text>", "text over the card image")
-  .option("--app-summary <text>", "fallback text, also recorded as the message body; your own app only")
+  .option(
+    "--app-summary <text>",
+    "fallback text, also recorded as the message body; your own app only",
+  )
   .option("--json", "machine-readable output")
   .action(async (opts) => {
     // A destination is still required — it just has two forms now. The exactly-one
@@ -514,7 +526,12 @@ const message = program
       );
       process.exit(2);
     }
-    if (!opts.body && (opts.media ?? []).length === 0 && opts.poll === undefined && opts.appUrl === undefined) {
+    if (
+      !opts.body &&
+      (opts.media ?? []).length === 0 &&
+      opts.poll === undefined &&
+      opts.appUrl === undefined
+    ) {
       console.error(
         "error: provide --body, --media, --poll, or --app-url — a message needs text, an attachment, a poll, or an iMessage app card.",
       );
@@ -550,18 +567,29 @@ const message = program
 
 message
   .command("update <messageId>")
-  .description("Update an iMessage app card you sent, in place (cards only). PATCH /api/v1/messages/:id.")
+  .description(
+    "Update an iMessage app card you sent, in place (cards only). PATCH /api/v1/messages/:id.",
+  )
   .option("--app-url <url>", "the card's new https:// link (required)")
-  .option("--app-name <name>", "your iMessage app's display name (with --app-team-id and --app-extension-id)")
+  .option(
+    "--app-name <name>",
+    "your iMessage app's display name (with --app-team-id and --app-extension-id)",
+  )
   .option("--app-team-id <id>", "your app's 10-character Apple Team ID")
   .option("--app-extension-id <id>", "your app's iMessage extension bundle identifier")
   .option("--app-store-id <id>", "your app's App Store ID")
   .option("--app-live", "render your app's live UI in the conversation bubble")
   .option("--app-caption <text>", "card caption (top-left, bold); your own app only")
   .option("--app-subcaption <text>", "card text below the caption; your own app only")
-  .option("--app-image-url <url>", "public JPEG (at most 2 MB) shown on the card; needs --app-image-title")
+  .option(
+    "--app-image-url <url>",
+    "public JPEG (at most 2 MB) shown on the card; needs --app-image-title",
+  )
   .option("--app-image-title <text>", "text over the card image")
-  .option("--app-summary <text>", "fallback text, also recorded as the message body; your own app only")
+  .option(
+    "--app-summary <text>",
+    "fallback text, also recorded as the message body; your own app only",
+  )
   .option("--json", "machine-readable output")
   .action(async (messageId: string, opts) => {
     process.exit(

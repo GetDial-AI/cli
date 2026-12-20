@@ -6,7 +6,9 @@ import { messageSchema } from "../schemas.ts";
 import { imessageAppInputSchema } from "./send-message.ts";
 
 const inputSchema = {
-  messageId: z.string().describe("Id of the iMessage app card message you sent (from send_message or list_messages)"),
+  messageId: z
+    .string()
+    .describe("Id of the iMessage app card message you sent (from send_message or list_messages)"),
   imessageApp: imessageAppInputSchema.describe(
     "The card's new content, with the same fields as on send_message. It must keep the card's app: the same " +
       "appName + teamId + extensionBundleId, or none of them for a card with no app of your own.",

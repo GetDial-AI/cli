@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
-import { apiGet, apiPost, apiPatch, apiPostMultipart, ApiFormData, type ApiResult } from "../api.ts";
+import {
+  apiGet,
+  apiPost,
+  apiPatch,
+  apiPostMultipart,
+  ApiFormData,
+  type ApiResult,
+} from "../api.ts";
 import { maybeAuth, resolveFromSelector } from "./auth.ts";
 import { DialError } from "./errors.ts";
 
@@ -82,23 +89,23 @@ function isHttpUrl(value: string): boolean {
 
 /** An iMessage app card: your own app (appName + teamId + extensionBundleId + layout), or just a url. */
 export type ImessageAppCard = {
-    url: string;
-    appName?: string;
-    teamId?: string;
-    extensionBundleId?: string;
-    appStoreId?: number;
-    live?: boolean;
-    layout?: {
-      caption?: string;
-      subcaption?: string;
-      trailingCaption?: string;
-      trailingSubcaption?: string;
-      imageUrl?: string;
-      imageTitle?: string;
-      imageSubtitle?: string;
-      summary?: string;
-    };
+  url: string;
+  appName?: string;
+  teamId?: string;
+  extensionBundleId?: string;
+  appStoreId?: number;
+  live?: boolean;
+  layout?: {
+    caption?: string;
+    subcaption?: string;
+    trailingCaption?: string;
+    trailingSubcaption?: string;
+    imageUrl?: string;
+    imageTitle?: string;
+    imageSubtitle?: string;
+    summary?: string;
   };
+};
 
 /** Read a local media file and resolve its MIME type from the extension. */
 function readMediaFile(path: string): { data: Buffer; contentType: string; name: string } {
@@ -264,7 +271,10 @@ export async function listMessages(opts: {
 }
 
 /** Update an iMessage app card you sent, in place (cards only). PATCH /api/v1/messages/:id. */
-export async function updateMessage(opts: { messageId: string; imessageApp: ImessageAppCard }): Promise<MessageRow> {
+export async function updateMessage(opts: {
+  messageId: string;
+  imessageApp: ImessageAppCard;
+}): Promise<MessageRow> {
   const auth = maybeAuth();
   const res = await apiPatch<{ message: MessageRow }>(
     `/api/v1/messages/${encodeURIComponent(opts.messageId)}`,
