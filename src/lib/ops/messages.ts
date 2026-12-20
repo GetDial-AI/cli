@@ -69,6 +69,26 @@ function isHttpUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
 }
 
+/** An iMessage app card: your own app (appName + teamId + extensionBundleId + layout), or just a url. */
+export type ImessageAppCard = {
+    url: string;
+    appName?: string;
+    teamId?: string;
+    extensionBundleId?: string;
+    appStoreId?: number;
+    live?: boolean;
+    layout?: {
+      caption?: string;
+      subcaption?: string;
+      trailingCaption?: string;
+      trailingSubcaption?: string;
+      imageUrl?: string;
+      imageTitle?: string;
+      imageSubtitle?: string;
+      summary?: string;
+    };
+  };
+
 /** Read a local media file and resolve its MIME type from the extension. */
 function readMediaFile(path: string): { data: Buffer; contentType: string; name: string } {
   const ext = extname(path).slice(1).toLowerCase();
@@ -110,6 +130,8 @@ export async function sendMessage(opts: {
   forceAudioFile?: boolean;
   /** Send a poll instead of text (iMessage numbers only). JSON-only; exclusive with body/media. */
   poll?: { title: string; options: string[] };
+  /** Send an iMessage app card instead of text (iMessage numbers only). JSON-only; exclusive with body/media/poll. */
+  imessageApp?: ImessageAppCard;
 }): Promise<MessageRow> {
   const auth = maybeAuth();
   // A group already belongs to one of the account's lines, so a group send needs no
@@ -144,6 +166,13 @@ export async function sendMessage(opts: {
       "poll cannot be combined with uploaded media; send the poll on its own",
     );
   }
+  // Same for a card: JSON-only on the server.
+  if (opts.imessageApp !== undefined && hasFiles) {
+    throw new DialError(
+      "imessage_app_with_upload",
+      "imessageApp cannot be combined with uploaded media; send the card on its own",
+    );
+  }
   let res: ApiResult<{ message: MessageRow }>;
   if (!hasFiles) {
     res = await apiPost<{ message: MessageRow }>(
@@ -157,6 +186,7 @@ export async function sendMessage(opts: {
         ...(media.length ? { mediaUrls: media } : {}),
         ...(opts.forceAudioFile ? { forceAudioFile: true } : {}),
         ...(opts.poll !== undefined ? { poll: opts.poll } : {}),
+        ...(opts.imessageApp !== undefined ? { imessageApp: opts.imessageApp } : {}),
       },
       auth?.apiKey,
     );

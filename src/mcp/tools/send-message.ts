@@ -1,3 +1,4 @@
+import type { ImessageAppCard } from "../../lib/ops/messages.ts";
 import { z } from "zod";
 import type { ToolModule } from "../tool.ts";
 import { jsonResult } from "../result.ts";
@@ -68,6 +69,34 @@ const inputSchema = {
         "Exclusive with body, mediaUrls and forceAudioFile. Votes arrive as message.received events with " +
         "pollVote; the poll message's poll.options[].votes is the live tally (see list_messages).",
     ),
+  imessageApp: z
+    .object({
+      url: z.string().describe("Absolute https:// (or http://) link the app opens when the card is tapped; other schemes such as data: are refused"),
+      appName: z.string().optional().describe("Your own iMessage app's display name (with teamId and extensionBundleId)"),
+      teamId: z.string().optional().describe("Your app's 10-character Apple Team ID"),
+      extensionBundleId: z.string().optional().describe("Your app's iMessage extension bundle identifier"),
+      appStoreId: z.number().int().positive().optional().describe("Your app's App Store ID, so recipients without it are offered the install"),
+      live: z.boolean().optional().describe("Render the app's live UI in the bubble instead of the static layout"),
+      layout: z
+        .object({
+          caption: z.string().optional(),
+          subcaption: z.string().optional(),
+          trailingCaption: z.string().optional(),
+          trailingSubcaption: z.string().optional(),
+          imageUrl: z.string().optional().describe("Public JPEG, at most 2 MB; needs imageTitle"),
+          imageTitle: z.string().optional(),
+          imageSubtitle: z.string().optional(),
+          summary: z.string().optional().describe("Fallback text, also recorded as the message body"),
+        })
+        .optional()
+        .describe("What the card shows. Required with your own app, not accepted without one"),
+    })
+    .optional()
+    .describe(
+      "Send an iMessage app card instead of text (iMessage numbers only, one-to-one or into an iMessage group). " +
+        "Name your own iMessage app with appName + teamId + extensionBundleId and a layout, or give only url to open " +
+        "the page in a ready-made iMessage app. Exclusive with body, mediaUrls, forceAudioFile and poll.",
+    ),
 };
 
 export const sendMessageTool: ToolModule = {
@@ -97,6 +126,7 @@ export const sendMessageTool: ToolModule = {
         media: args.mediaUrls as string[] | undefined,
         forceAudioFile: args.forceAudioFile as boolean | undefined,
         poll: args.poll as { title: string; options: string[] } | undefined,
+        imessageApp: args.imessageApp as ImessageAppCard | undefined,
       }),
     }),
 };
