@@ -62,13 +62,19 @@ export function buildCard(opts: MessageSendOptions): ImessageAppCard | undefined
   if (opts.appUrl === undefined) {
     return detail ? `${detail[1]} only applies with --app-url.` : undefined;
   }
-  if (opts.body !== undefined || (opts.media ?? []).length > 0 || opts.forceAudioFile || opts.poll !== undefined) {
+  if (
+    opts.body !== undefined ||
+    (opts.media ?? []).length > 0 ||
+    opts.forceAudioFile ||
+    opts.poll !== undefined
+  ) {
     return "--app-url is exclusive with --body, --media, --force-audio-file and --poll.";
   }
   let appStoreId: number | undefined;
   if (opts.appStoreId !== undefined) {
     appStoreId = Number(opts.appStoreId);
-    if (!Number.isInteger(appStoreId) || appStoreId <= 0) return "--app-store-id must be a positive whole number.";
+    if (!Number.isInteger(appStoreId) || appStoreId <= 0)
+      return "--app-store-id must be a positive whole number.";
   }
   const layout = {
     ...(opts.appCaption !== undefined ? { caption: opts.appCaption } : {}),
