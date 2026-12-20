@@ -1,4 +1,4 @@
-import { sendMessage } from "../../lib/ops/messages.ts";
+import { sendMessage, type ImessageAppCard } from "../../lib/ops/messages.ts";
 import { isDialError } from "../../lib/ops/errors.ts";
 import { printDialError } from "../../lib/cli-error.ts";
 
@@ -21,11 +21,78 @@ export type MessageSendOptions = {
   poll?: string;
   /** One poll choice per entry. Only with `poll`. */
   option?: string[];
+  /** iMessage app card link; sends a card instead of text (iMessage numbers only). */
+  appUrl?: string;
+  appName?: string;
+  appTeamId?: string;
+  appExtensionId?: string;
+  appStoreId?: string;
+  appLive?: boolean;
+  appCaption?: string;
+  appSubcaption?: string;
+  appImageUrl?: string;
+  appImageTitle?: string;
+  appSummary?: string;
   json: boolean;
 };
 
 /** The channels the API accepts. Checked locally so a typo never becomes a 400. */
 export const CHANNELS = ["sms", "imessage", "whatsapp"] as const;
+
+const APP_DETAIL_FLAGS = [
+  ["appName", "--app-name"],
+  ["appTeamId", "--app-team-id"],
+  ["appExtensionId", "--app-extension-id"],
+  ["appStoreId", "--app-store-id"],
+  ["appLive", "--app-live"],
+  ["appCaption", "--app-caption"],
+  ["appSubcaption", "--app-subcaption"],
+  ["appImageUrl", "--app-image-url"],
+  ["appImageTitle", "--app-image-title"],
+  ["appSummary", "--app-summary"],
+] as const;
+
+/**
+ * The `imessageApp` request field from the --app-* flags, undefined when none were given, or
+ * an error line. Only flag-level mistakes are caught here; the card's own rules (URL scheme,
+ * all-or-none app identity, layout slots) are the server's, so its 400 reaches the caller.
+ */
+export function buildCard(opts: MessageSendOptions): ImessageAppCard | undefined | string {
+  const detail = APP_DETAIL_FLAGS.find(([key]) => opts[key] !== undefined && opts[key] !== false);
+  if (opts.appUrl === undefined) {
+    return detail ? `${detail[1]} only applies with --app-url.` : undefined;
+  }
+  if (
+    opts.body !== undefined ||
+    (opts.media ?? []).length > 0 ||
+    opts.forceAudioFile ||
+    opts.poll !== undefined
+  ) {
+    return "--app-url is exclusive with --body, --media, --force-audio-file and --poll.";
+  }
+  let appStoreId: number | undefined;
+  if (opts.appStoreId !== undefined) {
+    appStoreId = Number(opts.appStoreId);
+    if (!Number.isInteger(appStoreId) || appStoreId <= 0)
+      return "--app-store-id must be a positive whole number.";
+  }
+  const layout = {
+    ...(opts.appCaption !== undefined ? { caption: opts.appCaption } : {}),
+    ...(opts.appSubcaption !== undefined ? { subcaption: opts.appSubcaption } : {}),
+    ...(opts.appImageUrl !== undefined ? { imageUrl: opts.appImageUrl } : {}),
+    ...(opts.appImageTitle !== undefined ? { imageTitle: opts.appImageTitle } : {}),
+    ...(opts.appSummary !== undefined ? { summary: opts.appSummary } : {}),
+  };
+  return {
+    url: opts.appUrl,
+    ...(opts.appName !== undefined ? { appName: opts.appName } : {}),
+    ...(opts.appTeamId !== undefined ? { teamId: opts.appTeamId } : {}),
+    ...(opts.appExtensionId !== undefined ? { extensionBundleId: opts.appExtensionId } : {}),
+    ...(appStoreId !== undefined ? { appStoreId } : {}),
+    ...(opts.appLive ? { live: true } : {}),
+    ...(Object.keys(layout).length > 0 ? { layout } : {}),
+  };
+}
 
 export async function runMessageSend(opts: MessageSendOptions): Promise<number> {
   // Both destination checks happen BEFORE any HTTP call: a caller who gave two
@@ -52,6 +119,11 @@ export async function runMessageSend(opts: MessageSendOptions): Promise<number> 
     console.error("error: --option only applies with --poll.");
     return 2;
   }
+  const card = buildCard(opts);
+  if (typeof card === "string") {
+    console.error(`error: ${card}`);
+    return 2;
+  }
   try {
     const m = await sendMessage({
       to: opts.to,
@@ -63,6 +135,7 @@ export async function runMessageSend(opts: MessageSendOptions): Promise<number> 
       media: opts.media,
       forceAudioFile: opts.forceAudioFile,
       poll: opts.poll !== undefined ? { title: opts.poll, options: opts.option ?? [] } : undefined,
+      imessageApp: card,
     });
     if (opts.json) {
       console.log(JSON.stringify({ ok: true, message: m }));

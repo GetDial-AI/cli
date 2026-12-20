@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
-import { apiGet, apiPost, apiPostMultipart, ApiFormData, type ApiResult } from "../api.ts";
+import {
+  apiGet,
+  apiPost,
+  apiPatch,
+  apiPostMultipart,
+  ApiFormData,
+  type ApiResult,
+} from "../api.ts";
 import { maybeAuth, resolveFromSelector } from "./auth.ts";
 import { DialError } from "./errors.ts";
 
@@ -39,6 +46,17 @@ export type MessageRow = {
   poll?: { options: { id: string; text: string; votes: string[] }[] } | null;
   /** Set on an inbound vote on one of your polls (replyToId is the poll); selected false is a retracted vote. */
   pollVote?: { optionId: string; selected: boolean } | null;
+  /** Set on an iMessage app card, sent or received; `sessionId` ties every version of a card together. */
+  imessageApp?: {
+    url: string;
+    appName: string | null;
+    teamId: string | null;
+    extensionBundleId: string | null;
+    appStoreId: number | null;
+    live: boolean;
+    sessionId: string | null;
+    layout: Record<string, string | null> | null;
+  } | null;
   createdAt?: string;
 };
 
@@ -68,6 +86,26 @@ const EXT_CONTENT_TYPE: Record<string, string> = {
 function isHttpUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
 }
+
+/** An iMessage app card: your own app (appName + teamId + extensionBundleId + layout), or just a url. */
+export type ImessageAppCard = {
+  url: string;
+  appName?: string;
+  teamId?: string;
+  extensionBundleId?: string;
+  appStoreId?: number;
+  live?: boolean;
+  layout?: {
+    caption?: string;
+    subcaption?: string;
+    trailingCaption?: string;
+    trailingSubcaption?: string;
+    imageUrl?: string;
+    imageTitle?: string;
+    imageSubtitle?: string;
+    summary?: string;
+  };
+};
 
 /** Read a local media file and resolve its MIME type from the extension. */
 function readMediaFile(path: string): { data: Buffer; contentType: string; name: string } {
@@ -110,6 +148,8 @@ export async function sendMessage(opts: {
   forceAudioFile?: boolean;
   /** Send a poll instead of text (iMessage numbers only). JSON-only; exclusive with body/media. */
   poll?: { title: string; options: string[] };
+  /** Send an iMessage app card instead of text (iMessage numbers only). JSON-only; exclusive with body/media/poll. */
+  imessageApp?: ImessageAppCard;
 }): Promise<MessageRow> {
   const auth = maybeAuth();
   // A group already belongs to one of the account's lines, so a group send needs no
@@ -144,6 +184,13 @@ export async function sendMessage(opts: {
       "poll cannot be combined with uploaded media; send the poll on its own",
     );
   }
+  // Same for a card: JSON-only on the server.
+  if (opts.imessageApp !== undefined && hasFiles) {
+    throw new DialError(
+      "imessage_app_with_upload",
+      "imessageApp cannot be combined with uploaded media; send the card on its own",
+    );
+  }
   let res: ApiResult<{ message: MessageRow }>;
   if (!hasFiles) {
     res = await apiPost<{ message: MessageRow }>(
@@ -157,6 +204,7 @@ export async function sendMessage(opts: {
         ...(media.length ? { mediaUrls: media } : {}),
         ...(opts.forceAudioFile ? { forceAudioFile: true } : {}),
         ...(opts.poll !== undefined ? { poll: opts.poll } : {}),
+        ...(opts.imessageApp !== undefined ? { imessageApp: opts.imessageApp } : {}),
       },
       auth?.apiKey,
     );
@@ -220,6 +268,21 @@ export async function listMessages(opts: {
   );
   if (!res.ok) throw new DialError("list_failed", res.error, res.status);
   return res.data.messages ?? [];
+}
+
+/** Update an iMessage app card you sent, in place (cards only). PATCH /api/v1/messages/:id. */
+export async function updateMessage(opts: {
+  messageId: string;
+  imessageApp: ImessageAppCard;
+}): Promise<MessageRow> {
+  const auth = maybeAuth();
+  const res = await apiPatch<{ message: MessageRow }>(
+    `/api/v1/messages/${encodeURIComponent(opts.messageId)}`,
+    { imessageApp: opts.imessageApp },
+    auth?.apiKey,
+  );
+  if (!res.ok) throw new DialError("update_failed", res.error, res.status);
+  return res.data.message;
 }
 
 export async function replyToMessage(opts: {

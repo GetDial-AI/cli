@@ -4,6 +4,7 @@ import { purchaseNumberTool } from "./purchase-number.ts";
 import { setNumberPropertiesTool } from "./set-number-properties.ts";
 import { sendMessageTool } from "./send-message.ts";
 import { replyToMessageTool } from "./reply-to-message.ts";
+import { updateMessageTool } from "./update-message.ts";
 import { startTypingTool } from "./start-typing.ts";
 import { stopTypingTool } from "./stop-typing.ts";
 import { listMessagesTool } from "./list-messages.ts";
@@ -55,6 +56,7 @@ export const tools: ToolModule[] = [
   purchaseNumberTool,
   setNumberPropertiesTool,
   sendMessageTool,
+  updateMessageTool,
   replyToMessageTool,
   startTypingTool,
   stopTypingTool,

@@ -320,6 +320,22 @@ export const messageSchema = z
       .describe(
         "Set on an inbound vote on one of your polls (replyToId is the poll); selected false is a retracted vote",
       ),
+    imessageApp: z
+      .object({
+        url: z.string(),
+        appName: z.string().nullable(),
+        teamId: z.string().nullable(),
+        extensionBundleId: z.string().nullable(),
+        appStoreId: z.number().nullable(),
+        live: z.boolean(),
+        sessionId: z.string().nullable(),
+        layout: z.record(z.string(), z.string().nullable()).nullable(),
+      })
+      .nullable()
+      .optional()
+      .describe(
+        "Set on an iMessage app card, sent or received (including a card the recipient changed by tapping it; sessionId ties it to the card you sent); null otherwise",
+      ),
     createdAt: z.string().optional(),
   })
   .passthrough();
