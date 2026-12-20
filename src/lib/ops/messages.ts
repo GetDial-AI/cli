@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
-import { apiGet, apiPost, apiPostMultipart, ApiFormData, type ApiResult } from "../api.ts";
+import { apiGet, apiPost, apiPatch, apiPostMultipart, ApiFormData, type ApiResult } from "../api.ts";
 import { maybeAuth, resolveFromSelector } from "./auth.ts";
 import { DialError } from "./errors.ts";
 
@@ -39,6 +39,17 @@ export type MessageRow = {
   poll?: { options: { id: string; text: string; votes: string[] }[] } | null;
   /** Set on an inbound vote on one of your polls (replyToId is the poll); selected false is a retracted vote. */
   pollVote?: { optionId: string; selected: boolean } | null;
+  /** Set on an iMessage app card, sent or received; `sessionId` ties every version of a card together. */
+  imessageApp?: {
+    url: string;
+    appName: string | null;
+    teamId: string | null;
+    extensionBundleId: string | null;
+    appStoreId: number | null;
+    live: boolean;
+    sessionId: string | null;
+    layout: Record<string, string | null> | null;
+  } | null;
   createdAt?: string;
 };
 
@@ -250,6 +261,18 @@ export async function listMessages(opts: {
   );
   if (!res.ok) throw new DialError("list_failed", res.error, res.status);
   return res.data.messages ?? [];
+}
+
+/** Update an iMessage app card you sent, in place (cards only). PATCH /api/v1/messages/:id. */
+export async function updateMessage(opts: { messageId: string; imessageApp: ImessageAppCard }): Promise<MessageRow> {
+  const auth = maybeAuth();
+  const res = await apiPatch<{ message: MessageRow }>(
+    `/api/v1/messages/${encodeURIComponent(opts.messageId)}`,
+    { imessageApp: opts.imessageApp },
+    auth?.apiKey,
+  );
+  if (!res.ok) throw new DialError("update_failed", res.error, res.status);
+  return res.data.message;
 }
 
 export async function replyToMessage(opts: {

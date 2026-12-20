@@ -5,6 +5,30 @@ import { jsonResult } from "../result.ts";
 import { sendMessage, MAX_MEDIA_ITEMS } from "../../lib/ops/messages.ts";
 import { messageSchema } from "../schemas.ts";
 
+/** The `imessageApp` input, shared with update_message. */
+export const imessageAppInputSchema = z
+  .object({
+    url: z.string().describe("Absolute https:// (or http://) link the app opens when the card is tapped; other schemes such as data: are refused"),
+    appName: z.string().optional().describe("Your own iMessage app's display name (with teamId and extensionBundleId)"),
+    teamId: z.string().optional().describe("Your app's 10-character Apple Team ID"),
+    extensionBundleId: z.string().optional().describe("Your app's iMessage extension bundle identifier"),
+    appStoreId: z.number().int().positive().optional().describe("Your app's App Store ID, so recipients without it are offered the install"),
+    live: z.boolean().optional().describe("Render the app's live UI in the bubble instead of the static layout"),
+    layout: z
+      .object({
+        caption: z.string().optional(),
+        subcaption: z.string().optional(),
+        trailingCaption: z.string().optional(),
+        trailingSubcaption: z.string().optional(),
+        imageUrl: z.string().optional().describe("Public JPEG, at most 2 MB; needs imageTitle"),
+        imageTitle: z.string().optional(),
+        imageSubtitle: z.string().optional(),
+        summary: z.string().optional().describe("Fallback text, also recorded as the message body"),
+      })
+      .optional()
+      .describe("What the card shows. Required with your own app, not accepted without one"),
+  });
+
 const inputSchema = {
   to: z
     .string()
@@ -69,28 +93,7 @@ const inputSchema = {
         "Exclusive with body, mediaUrls and forceAudioFile. Votes arrive as message.received events with " +
         "pollVote; the poll message's poll.options[].votes is the live tally (see list_messages).",
     ),
-  imessageApp: z
-    .object({
-      url: z.string().describe("Absolute https:// (or http://) link the app opens when the card is tapped; other schemes such as data: are refused"),
-      appName: z.string().optional().describe("Your own iMessage app's display name (with teamId and extensionBundleId)"),
-      teamId: z.string().optional().describe("Your app's 10-character Apple Team ID"),
-      extensionBundleId: z.string().optional().describe("Your app's iMessage extension bundle identifier"),
-      appStoreId: z.number().int().positive().optional().describe("Your app's App Store ID, so recipients without it are offered the install"),
-      live: z.boolean().optional().describe("Render the app's live UI in the bubble instead of the static layout"),
-      layout: z
-        .object({
-          caption: z.string().optional(),
-          subcaption: z.string().optional(),
-          trailingCaption: z.string().optional(),
-          trailingSubcaption: z.string().optional(),
-          imageUrl: z.string().optional().describe("Public JPEG, at most 2 MB; needs imageTitle"),
-          imageTitle: z.string().optional(),
-          imageSubtitle: z.string().optional(),
-          summary: z.string().optional().describe("Fallback text, also recorded as the message body"),
-        })
-        .optional()
-        .describe("What the card shows. Required with your own app, not accepted without one"),
-    })
+  imessageApp: imessageAppInputSchema
     .optional()
     .describe(
       "Send an iMessage app card instead of text (iMessage numbers only, one-to-one or into an iMessage group). " +

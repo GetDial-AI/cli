@@ -25,6 +25,7 @@ export const OPERATIONAL_TOOL_NAMES = [
   "purchase_number",
   "set_number_properties",
   "send_message",
+  "update_message",
   "reply_to_message",
   "start_typing",
   "stop_typing",
