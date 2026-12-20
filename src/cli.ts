@@ -27,6 +27,9 @@ import { runMessageReply } from "./commands/message/reply.ts";
 import { runMessageList } from "./commands/message/list.ts";
 import { runTypingStart } from "./commands/typing/start.ts";
 import { runTypingStop } from "./commands/typing/stop.ts";
+import { runLocationRequest } from "./commands/location/request.ts";
+import { runLocationGet } from "./commands/location/get.ts";
+import { runLocationList } from "./commands/location/list.ts";
 import { runCallSend } from "./commands/call/send.ts";
 import { runCallList } from "./commands/call/list.ts";
 import { runCallGet } from "./commands/call/get.ts";
@@ -311,7 +314,7 @@ number
   )
   .option(
     "--whatsapp",
-    "also connect WhatsApp to the new line (beta, enabled per account). Requires --include-imessage: WhatsApp is a channel on an iMessage line",
+    "buy a WhatsApp line (SMS + WhatsApp, no calls; $150/mo). With --include-imessage, an iMessage number with WhatsApp added ($300/mo). Inbound-first unless your account is enabled for outbound-first lines",
   )
   .option(
     "--calling <on|off>",
@@ -338,7 +341,7 @@ number
 number
   .command("whatsapp <number>")
   .description(
-    "Connect WhatsApp to a number you already hold (beta, enabled per account). POST /api/v1/numbers/<id>/whatsapp.",
+    "Connect WhatsApp to an iMessage number you already hold (+$50/mo). POST /api/v1/numbers/<id>/whatsapp.",
   )
   .option("--json", "machine-readable output")
   .action(async (number: string, opts) =>
@@ -950,6 +953,71 @@ typing
       }),
     );
   });
+
+const location = program
+  .command("location")
+  .description(
+    "Ask a contact to share their location, then read it. iMessage numbers only. Poll-only: there is no location event.",
+  );
+
+location
+  .command("request")
+  .description(
+    "Ask a contact to share their location: they get a Find My request card in the iMessage conversation and must accept it. Billed as one outbound iMessage. POST /api/v1/locations/requests.",
+  )
+  .option("--to <e164>", "the person to ask, one-to-one, E.164 (e.g. +14155550123)")
+  .option(
+    "--group <id>",
+    "ask inside an iMessage group instead (see `dial group list`); needs --address. Exclusive with --to",
+  )
+  .option(
+    "--address <e164|email>",
+    "the group member to ask; required with --group, optional with --to (must equal --to)",
+  )
+  .option(
+    "--from-number <ref>",
+    "number to ask from: id, owned E.164, or nickname (defaults to onboard's number; with --group, the group's own line)",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (opts) =>
+    process.exit(
+      await runLocationRequest({
+        to: opts.to,
+        group: opts.group,
+        address: opts.address,
+        fromNumber: opts.fromNumber,
+        json: !!opts.json,
+      }),
+    ),
+  );
+
+location
+  .command("get <address>")
+  .description(
+    "Read one contact's current shared location (E.164 phone or email). Fails with 404 until they accept a request. GET /api/v1/locations/{address}.",
+  )
+  .option(
+    "--from-number <ref>",
+    "number they share with: id, owned E.164, or nickname (defaults to onboard's number)",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (address: string, opts) =>
+    process.exit(await runLocationGet({ address, fromNumber: opts.fromNumber, json: !!opts.json })),
+  );
+
+location
+  .command("list")
+  .description(
+    "List every contact currently sharing their location with a number. GET /api/v1/locations.",
+  )
+  .option(
+    "--from-number <ref>",
+    "number they share with: id, owned E.164, or nickname (defaults to onboard's number)",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (opts) =>
+    process.exit(await runLocationList({ fromNumber: opts.fromNumber, json: !!opts.json })),
+  );
 
 const call = program
   .command("call")

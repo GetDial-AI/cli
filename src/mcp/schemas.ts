@@ -103,6 +103,13 @@ export const phoneNumberSchema = z
           "paused",
           "offline",
         ]),
+        mode: z
+          .enum(["inbound_first", "outbound_first"])
+          .optional()
+          .describe(
+            "inbound_first: can message only people who messaged it first (anything else is refused with " +
+              "whatsapp_inbound_first); outbound_first: can start conversations with anyone",
+          ),
         error: z
           .string()
           .nullable()
@@ -175,6 +182,40 @@ export const groupSchema = z.object({
     .string()
     .optional()
     .describe("ISO-8601: when Dial first learned of this group (a join, or its first message)"),
+  messageCount: z
+    .number()
+    .int()
+    .optional()
+    .describe("Messages in the group, each counted once; 0 when nobody has written in it"),
+  lastAt: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("ISO-8601 of the most recent message, or null when there is none"),
+  lastDirection: z
+    .enum(["inbound", "outbound"])
+    .nullable()
+    .optional()
+    .describe("Whether the most recent message came from a participant or from your line"),
+  lastFrom: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Who sent the most recent message, as its `from`: a participant, or your line"),
+  lastPhoneNumberId: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Which of your numbers the most recent message was on"),
+  lastBody: z
+    .string()
+    .optional()
+    .describe("The most recent message's text; empty for none, media-only, or redacted"),
+  lastMediaCount: z.number().int().optional().describe("Attachments on the most recent message"),
+  lastRedacted: z
+    .boolean()
+    .optional()
+    .describe("True when data retention cleared the most recent message's content"),
 });
 
 /**
@@ -302,6 +343,14 @@ export const callSchema = z
     id: z.string(),
     from: z.string(),
     to: z.string(),
+    forwardedFrom: z
+      .string()
+      .nullish()
+      .describe(
+        "Inbound only: the line that forwarded this call to your Dial number (E.164), for telling " +
+          "apart calls several lines forward to one number. Null when not forwarded or the carrier " +
+          "did not report it (best effort).",
+      ),
     direction: z.string().optional(),
     status: statusSchema,
     duration: z.number().nullish(),
@@ -413,3 +462,35 @@ export const localTargetSchema = z
     target: z.object({}).passthrough(),
   })
   .passthrough();
+
+/**
+ * A contact's shared location. Mirrors the hosted server's `locationSchema`. Read live
+ * on every call (Dial stores no copy), so coordinates can be null while still sharing.
+ */
+export const locationSchema = z.object({
+  address: z.string().describe("The contact's phone (E.164) or email"),
+  name: z.string().nullable().describe("The contact's name, if known"),
+  latitude: z
+    .number()
+    .nullable()
+    .describe("Null even while sharing when no fix is available yet (e.g. still locating)"),
+  longitude: z.number().nullable(),
+  accuracyMeters: z.number().nullable().describe("Horizontal accuracy radius in meters"),
+  shortAddress: z
+    .string()
+    .nullable()
+    .describe('Short human-readable place, e.g. "San Francisco, CA"'),
+  longAddress: z.string().nullable().describe("Full street address"),
+  locating: z.boolean().describe("True while a fresh fix is being located"),
+  freshness: z
+    .enum(["live", "approximate", "legacy", "unknown"])
+    .describe(
+      "live = continuously updated; approximate = lower-precision or less recent fix; " +
+        "legacy = from an older sharing mode; unknown = not reported",
+    ),
+  locatedAt: z.string().nullable().describe("ISO-8601: when this fix was taken"),
+  expiresAt: z
+    .string()
+    .nullable()
+    .describe("ISO-8601: when the contact's sharing ends; null = indefinitely or unknown"),
+});

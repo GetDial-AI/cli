@@ -9,7 +9,10 @@ export type NumberPurchaseOptions = {
   inboundLanguage?: string;
   areaCode?: string;
   includeImessage?: boolean;
-  /** Also connect WhatsApp. Only valid alongside --imessage. */
+  /**
+   * WhatsApp. Alone it buys a WhatsApp line (SMS + WhatsApp, no calls); with includeImessage it
+   * buys an iMessage number with WhatsApp added.
+   */
   whatsapp?: boolean;
   /** Whether calling is switched on for the new number; undefined → on. */
   callingEnabled?: boolean;
@@ -17,15 +20,6 @@ export type NumberPurchaseOptions = {
 };
 
 export async function runNumberPurchase(opts: NumberPurchaseOptions): Promise<number> {
-  // WhatsApp rides on an iMessage line, so there is no standard-number combination to
-  // ask for. Refused here, before spending anything, and naming the requirement rather
-  // than relaying a 400 the caller has to map back to their flags.
-  if (opts.whatsapp && !opts.includeImessage) {
-    console.error(
-      "error: --whatsapp requires --include-imessage (WhatsApp is a channel on an iMessage line).",
-    );
-    return 2;
-  }
   try {
     const n = await purchaseNumber({
       inboundInstruction: opts.inboundInstruction,
@@ -55,7 +49,18 @@ export async function runNumberPurchase(opts: NumberPurchaseOptions): Promise<nu
         );
       }
       // Shown whenever the number has a WhatsApp track: bought with WhatsApp, it arrives ready.
-      if (n.whatsapp) console.log(`  whatsapp: ${n.whatsapp.status}`);
+      if (n.whatsapp) {
+        console.log(`  whatsapp: ${n.whatsapp.status}`);
+        // Inbound-first lines can only answer people who wrote first; worth saying at purchase,
+        // before a cold send is refused with 403 whatsapp_inbound_first.
+        if (n.whatsapp.mode === "inbound_first") {
+          console.log(
+            `  mode:     inbound-first — it can message only people who have messaged it first.`,
+          );
+        } else if (n.whatsapp.mode === "outbound_first") {
+          console.log(`  mode:     outbound-first — it can start conversations with anyone.`);
+        }
+      }
     }
     return 0;
   } catch (e) {

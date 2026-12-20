@@ -56,6 +56,11 @@ export type CallRow = {
   phoneNumberId?: string;
   from: string;
   to: string;
+  /**
+   * Inbound only: the line that forwarded the call to your Dial number (E.164).
+   * Null when it was not forwarded or the carrier did not report the line.
+   */
+  forwardedFrom?: string | null;
   direction: string;
   status: CallStatus;
   duration?: number;

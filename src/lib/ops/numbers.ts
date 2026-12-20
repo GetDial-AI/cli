@@ -41,6 +41,11 @@ export type PhoneNumberRow = {
      * and Dial is reconnecting it; sends fail with `whatsapp_offline` until it is `ready` again.
      */
     status: WhatsappStatus;
+    /**
+     * `inbound_first`: can message only people who messaged it first (a cold send is refused
+     * with 403 whatsapp_inbound_first). `outbound_first`: can start conversations with anyone.
+     */
+    mode?: "inbound_first" | "outbound_first";
     error: string | null;
     /** ISO-8601: when the channel will accept another attempt; null when it will now. */
     retryAvailableAt: string | null;
@@ -129,7 +134,10 @@ export async function purchaseNumber(opts: {
   includeImessage?: boolean;
   /** Whether calling is switched on for the new number; omitted → on. */
   callingEnabled?: boolean;
-  /** Also connect WhatsApp. Only valid alongside includeImessage. */
+  /**
+   * WhatsApp. Alone it buys a WhatsApp line (capabilities ["sms","whatsapp"]); alongside
+   * includeImessage it adds WhatsApp to the new iMessage number.
+   */
   whatsapp?: boolean;
 }): Promise<PhoneNumberRow> {
   const auth = maybeAuth();
@@ -142,10 +150,15 @@ export async function purchaseNumber(opts: {
   // Only sent when asked for, so the server's default (on) stays the one place
   // that decides what an unspecified number does.
   if (opts.callingEnabled !== undefined) body.callingEnabled = opts.callingEnabled;
-  // iMessage numbers ignore areaCode, so only send it for standard numbers.
-  if (opts.includeImessage) body.capabilities = ["sms", "call", "imessage"];
-  else if (opts.areaCode) body.areaCode = opts.areaCode;
-  if (opts.whatsapp) body.whatsapp = true;
+  // iMessage and WhatsApp numbers ignore areaCode, so only send it for standard numbers.
+  if (opts.includeImessage) {
+    body.capabilities = ["sms", "call", "imessage"];
+    if (opts.whatsapp) body.whatsapp = true;
+  } else if (opts.whatsapp) {
+    body.capabilities = ["sms", "whatsapp"];
+  } else if (opts.areaCode) {
+    body.areaCode = opts.areaCode;
+  }
   const res = await apiPost<{ number: PhoneNumberRow }>("/api/v1/numbers", body, auth?.apiKey);
   if (!res.ok) {
     // A WhatsApp number that isn't available right now: nothing was bought or charged, so
