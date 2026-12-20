@@ -215,16 +215,16 @@ export async function resolveNumberId(ref: string): Promise<string> {
   return match.id;
 }
 
-/** Copy for the 404 both WhatsApp provisioning paths answer without beta access. */
+/** Copy for the 404 both WhatsApp provisioning paths answer without WhatsApp access. */
 export const WHATSAPP_NOT_ENABLED =
-  "WhatsApp is in beta and isn't enabled for this account. " +
+  "WhatsApp isn't enabled for this account yet. " +
   "See https://docs.getdial.ai/documentation/capabilities/whatsapp to request access.";
 
 /**
  * Connect WhatsApp to a number the account already holds
  * (POST /api/v1/numbers/{id}/whatsapp).
  *
- * A 404 means one of two things — no such number, or no beta access — and the API
+ * A 404 means one of two things — no such number, or no WhatsApp access — and the API
  * cannot distinguish them by design: to an account without access the endpoint does
  * not exist. Reported as the access message, because "not found" on a number the
  * caller just listed reads as a typo and sends them looking in the wrong place.
