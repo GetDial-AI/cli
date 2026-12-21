@@ -186,7 +186,9 @@ export async function purchaseNumber(opts: {
     if (res.status === 503 && opts.local) {
       throw new DialError(
         "local_unavailable",
-        opts.areaCode ? LOCAL_NUMBERS_UNAVAILABLE_IN_AREA(opts.areaCode) : LOCAL_NUMBERS_UNAVAILABLE,
+        opts.areaCode
+          ? LOCAL_NUMBERS_UNAVAILABLE_IN_AREA(opts.areaCode)
+          : LOCAL_NUMBERS_UNAVAILABLE,
         503,
       );
     }

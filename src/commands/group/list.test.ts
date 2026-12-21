@@ -221,7 +221,10 @@ describe("group list and the group/channel flags", () => {
   it("--local says nothing was charged when none is available", async () => {
     api = await startMockApi((m, u) => {
       if (m !== "POST" || u !== "/api/v1/numbers") return undefined;
-      return { status: 503, json: { error: { code: "local_unavailable", message: "No Local numbers" } } };
+      return {
+        status: 503,
+        json: { error: { code: "local_unavailable", message: "No Local numbers" } },
+      };
     });
     process.env.DIAL_API_URL = api.url;
     auth();
