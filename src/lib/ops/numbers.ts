@@ -141,7 +141,7 @@ export async function purchaseNumber(opts: {
   whatsapp?: boolean;
   /**
    * A Local number: a real US carrier number that texts US numbers from day one (capabilities
-   * ["sms","preapproved_10dlc"]), SMS only, ready at once. Can't be combined with includeImessage
+   * ["sms","local"]), SMS only, ready at once. Can't be combined with includeImessage
    * or whatsapp; WhatsApp can be added to it later with `dial number whatsapp`.
    */
   local?: boolean;
@@ -163,7 +163,7 @@ export async function purchaseNumber(opts: {
   }
   // iMessage and WhatsApp numbers ignore areaCode, so only send it for standard and Local numbers.
   if (opts.local) {
-    body.capabilities = ["sms", "preapproved_10dlc"];
+    body.capabilities = ["sms", "local"];
     // Strict for a Local number: taken only in that area code, else refused with local_unavailable.
     if (opts.areaCode) body.areaCode = opts.areaCode;
   } else if (opts.includeImessage) {

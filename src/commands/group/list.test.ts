@@ -194,7 +194,7 @@ describe("group list and the group/channel flags", () => {
             id: "pn_local",
             number: "+14155550199",
             country: "US",
-            capabilities: ["sms", "preapproved_10dlc"],
+            capabilities: ["sms", "local"],
             setupStatus: "ready",
           },
         },
@@ -211,7 +211,7 @@ describe("group list and the group/channel flags", () => {
       json: false,
     });
     assert.equal(code, 0);
-    assert.deepEqual(bodies[0].capabilities, ["sms", "preapproved_10dlc"]);
+    assert.deepEqual(bodies[0].capabilities, ["sms", "local"]);
     // Strict for a Local number, so it is sent.
     assert.equal(bodies[0].areaCode, "415");
     assert.equal(bodies[0].whatsapp, undefined);
