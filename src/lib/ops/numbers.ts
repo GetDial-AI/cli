@@ -166,7 +166,7 @@ export async function purchaseNumber(opts: {
   // iMessage and WhatsApp numbers ignore areaCode, so only send it for standard and Local numbers.
   if (opts.local) {
     body.type = "local";
-    // Strict for a Local number: taken only in that area code, else refused with local_unavailable.
+    // Strict for a Local number: taken only in that area code, else refused with 404.
     if (opts.areaCode) body.areaCode = opts.areaCode;
   } else if (opts.includeImessage) {
     body.capabilities = ["sms", "call", "imessage"];
@@ -184,15 +184,14 @@ export async function purchaseNumber(opts: {
     if (res.status === 503 && opts.whatsapp) {
       throw new DialError("whatsapp_numbers_unavailable", WHATSAPP_NUMBERS_UNAVAILABLE, 503);
     }
-    // Same for a Local number: none in stock (or none in the asked-for area code), nothing charged.
+    // Same for a Local number: none in stock at all, nothing charged.
     if (res.status === 503 && opts.local) {
-      throw new DialError(
-        "local_unavailable",
-        opts.areaCode
-          ? LOCAL_NUMBERS_UNAVAILABLE_IN_AREA(opts.areaCode)
-          : LOCAL_NUMBERS_UNAVAILABLE,
-        503,
-      );
+      throw new DialError("local_unavailable", LOCAL_NUMBERS_UNAVAILABLE, 503);
+    }
+    // A Local number in an area code with none free (while others are): nothing charged, and the
+    // fix is the caller's — another area code, or none.
+    if (res.status === 404 && opts.local && opts.areaCode) {
+      throw new DialError("not_found", LOCAL_NUMBERS_NONE_IN_AREA(opts.areaCode), 404);
     }
     throw new DialError("purchase_failed", res.error, res.status);
   }
@@ -217,8 +216,8 @@ export function whatsappInProgress(status: WhatsappStatus | undefined): boolean 
 export const LOCAL_NUMBERS_UNAVAILABLE =
   "No Local numbers are available right now. Nothing was bought or charged — it's safe to retry shortly.";
 
-export const LOCAL_NUMBERS_UNAVAILABLE_IN_AREA = (areaCode: string): string =>
-  `No Local numbers are available in area code ${areaCode} right now. Nothing was bought or charged — retry shortly, or leave out the area code to take any US Local number.`;
+export const LOCAL_NUMBERS_NONE_IN_AREA = (areaCode: string): string =>
+  `No Local numbers are available in area code ${areaCode}. Nothing was bought or charged — try a different area code, or leave it out to take any US Local number.`;
 
 export const LOCAL_FLAG_CONFLICT =
   "A Local number can't be bought together with iMessage or WhatsApp. Buy it on its own; WhatsApp can be added to it later (`dial number whatsapp`).";
