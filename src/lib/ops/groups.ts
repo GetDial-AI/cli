@@ -15,6 +15,16 @@ export type GroupRow = {
    * rather than failing the whole listing.
    */
   name: string | null;
+  /**
+   * The group's description, or null when it has none, no line could report it in time,
+   * or it is an iMessage group. Read live, like the name.
+   */
+  description?: string | null;
+  /**
+   * URL of the group's photo, or null when it has none, it wasn't ready in time, or it is
+   * an iMessage group.
+   */
+  avatarUrl?: string | null;
   /** When Dial first learned of the group — a join, or its first message. */
   createdAt: string;
 };
@@ -30,6 +40,46 @@ export async function listGroups(): Promise<GroupRow[]> {
   const res = await apiGet<{ groups: GroupRow[] }>("/api/v1/groups", auth?.apiKey);
   if (!res.ok) throw new DialError("list_failed", res.error, res.status);
   return res.data.groups ?? [];
+}
+
+/** One member of a WhatsApp group, other than the account's own line. */
+export type GroupParticipant = {
+  /** The member's number, E.164 — null when the line has no number for them. */
+  number: string | null;
+  /** The name the member set for themselves on WhatsApp, or null. */
+  name: string | null;
+  /** URL of the member's photo, or null when they have none or it wasn't ready in time. */
+  avatarUrl: string | null;
+};
+
+/**
+ * Who is in a WhatsApp group. GET /api/v1/groups/<id>/participants.
+ *
+ * Shared by `dial group participants` and the local MCP `list_group_participants` tool.
+ * The list is read live from one of the account's lines in the group, so a line that
+ * doesn't answer in time is a 503 (`whatsapp_unavailable`) worth retrying. A 404 is a
+ * group not on the account; a 400 is an iMessage group, which has no participant list.
+ */
+export async function listGroupParticipants(groupId: string): Promise<GroupParticipant[]> {
+  const auth = maybeAuth();
+  const res = await apiGet<{ participants: GroupParticipant[] }>(
+    `/api/v1/groups/${encodeURIComponent(groupId)}/participants`,
+    auth?.apiKey,
+  );
+  if (!res.ok) {
+    // The server's message already says what to do ("Try again." on a 503), so it is
+    // passed through as is; only the machine code is mapped here.
+    const code =
+      res.status === 404
+        ? "not_found"
+        : res.status === 400
+          ? "bad_request"
+          : res.status === 503
+            ? "whatsapp_unavailable"
+            : "list_failed";
+    throw new DialError(code, res.error, res.status);
+  }
+  return res.data.participants ?? [];
 }
 
 /** Why a participant asked for at group creation is not in the group. */

@@ -9,6 +9,7 @@ import { startTypingTool } from "./start-typing.ts";
 import { stopTypingTool } from "./stop-typing.ts";
 import { listMessagesTool } from "./list-messages.ts";
 import { listGroupsTool } from "./list-groups.ts";
+import { listGroupParticipantsTool } from "./list-group-participants.ts";
 import { createGroupTool } from "./create-group.ts";
 import { listContactsTool } from "./list-contacts.ts";
 import { lookupNumberTool } from "./lookup-number.ts";
@@ -62,6 +63,7 @@ export const tools: ToolModule[] = [
   stopTypingTool,
   listMessagesTool,
   listGroupsTool,
+  listGroupParticipantsTool,
   createGroupTool,
   listContactsTool,
   lookupNumberTool,

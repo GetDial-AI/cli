@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeAuth } from "../state.ts";
 import { startMockApi } from "../../test-utils.ts";
-import { listGroups } from "./groups.ts";
+import { listGroups, listGroupParticipants } from "./groups.ts";
+import { isDialError } from "./errors.ts";
 import { sendMessage, listMessages } from "./messages.ts";
 
 let tmp: string;
@@ -55,6 +56,87 @@ describe("ops/groups", () => {
     assert.equal(groups[0].name, "Planning bday party");
     // A group whose name could not be read is still a group, not an error.
     assert.equal(groups[1].name, null);
+  });
+
+  it("listGroups passes a group's description and photo through", async () => {
+    api = await startMockApi((m, u) =>
+      m === "GET" && u === "/api/v1/groups"
+        ? {
+            status: 200,
+            json: {
+              groups: [
+                {
+                  id: "grp_1",
+                  channel: "whatsapp",
+                  name: "Launch crew",
+                  description: "Planning the launch",
+                  avatarUrl: "https://example.com/avatars/av_1.jpg",
+                  createdAt: "2026-09-01T00:00:00Z",
+                },
+                {
+                  id: "grp_2",
+                  channel: "imessage",
+                  name: null,
+                  description: null,
+                  avatarUrl: null,
+                  createdAt: "2026-09-02T00:00:00Z",
+                },
+              ],
+            },
+          }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    const groups = await listGroups();
+    assert.equal(groups[0].description, "Planning the launch");
+    assert.equal(groups[0].avatarUrl, "https://example.com/avatars/av_1.jpg");
+    assert.equal(groups[1].description, null);
+    assert.equal(groups[1].avatarUrl, null);
+  });
+
+  it("listGroupParticipants reads the group's participants by id", async () => {
+    let seenUrl = "";
+    api = await startMockApi((m, u) => {
+      if (m !== "GET" || !u.endsWith("/participants")) return undefined;
+      seenUrl = u;
+      return {
+        status: 200,
+        json: { participants: [{ number: "+14155550101", name: "Ana", avatarUrl: null }] },
+      };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    const participants = await listGroupParticipants("grp 1");
+    // The id is path-encoded, never spliced in raw.
+    assert.equal(seenUrl, "/api/v1/groups/grp%201/participants");
+    assert.deepEqual(participants, [{ number: "+14155550101", name: "Ana", avatarUrl: null }]);
+  });
+
+  it("listGroupParticipants maps 404, 400 and 503 to stable codes", async () => {
+    let status = 404;
+    api = await startMockApi((m, u) =>
+      m === "GET" && u.endsWith("/participants")
+        ? { status, json: { error: `status ${status}` } }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    for (const [s, code] of [
+      [404, "not_found"],
+      [400, "bad_request"],
+      [503, "whatsapp_unavailable"],
+      [500, "list_failed"],
+    ] as const) {
+      status = s;
+      await assert.rejects(
+        listGroupParticipants("grp_1"),
+        (e) => isDialError(e) && e.code === code && e.status === s,
+      );
+    }
   });
 
   it("a group send carries groupId and does NOT inherit the saved from-number", async () => {
