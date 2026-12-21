@@ -9,6 +9,8 @@ const EXIT_1_CODES = new Set([
   "not_found",
   "no_pending_signup",
   "bad_request",
+  // None of the account's lines is in the group anymore: no retry changes it.
+  "no_line_in_group",
 ]);
 
 /**

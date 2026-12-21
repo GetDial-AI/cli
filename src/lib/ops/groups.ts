@@ -57,8 +57,10 @@ export type GroupParticipant = {
  *
  * Shared by `dial group participants` and the local MCP `list_group_participants` tool.
  * The list is read live from one of the account's lines in the group, so a line that
- * doesn't answer in time is a 503 (`whatsapp_unavailable`) worth retrying. A 404 is a
- * group not on the account; a 400 is an iMessage group, which has no participant list.
+ * doesn't answer in time is a 503 (`whatsapp_unavailable`) worth retrying. A 409
+ * (`no_line_in_group`) means every line answered and none is in the group anymore, which no retry
+ * changes. A 404 is a group not on the account; a 400 is an iMessage group, which has no
+ * participant list.
  */
 export async function listGroupParticipants(groupId: string): Promise<GroupParticipant[]> {
   const auth = maybeAuth();
@@ -74,9 +76,11 @@ export async function listGroupParticipants(groupId: string): Promise<GroupParti
         ? "not_found"
         : res.status === 400
           ? "bad_request"
-          : res.status === 503
-            ? "whatsapp_unavailable"
-            : "list_failed";
+          : res.status === 409
+            ? "no_line_in_group"
+            : res.status === 503
+              ? "whatsapp_unavailable"
+              : "list_failed";
     throw new DialError(code, res.error, res.status);
   }
   return res.data.participants ?? [];

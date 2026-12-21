@@ -102,6 +102,21 @@ describe("group participants", () => {
     });
   });
 
+  it("a 409 surfaces as no_line_in_group, a caller error with no retry", async () => {
+    await serve(409, {
+      code: "no_line_in_group",
+      error: "None of your lines is in this group anymore.",
+    });
+
+    assert.equal(await runGroupParticipants({ groupId: "grp_1", json: true }), 1);
+    assert.deepEqual(JSON.parse(logged[0]), {
+      ok: false,
+      code: "no_line_in_group",
+      message: "None of your lines is in this group anymore.",
+      status: 409,
+    });
+  });
+
   it("an iMessage group (400) and an unknown group (404) are caller errors", async () => {
     await serve(400, { error: "Participants are only available on WhatsApp groups." });
     assert.equal(await runGroupParticipants({ groupId: "grp_1", json: false }), 1);

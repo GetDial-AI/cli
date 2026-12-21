@@ -11,7 +11,8 @@ export const listGroupParticipantsTool: ToolModule = {
     description:
       "List who is in a WhatsApp group: each member's number, the name they set on WhatsApp, and " +
       "their photo URL. Your own line is not listed. Read live from one of your lines in the group, " +
-      "so it fails when none of them answers in time — try again. A member's number can be null " +
+      "so it fails when none of them answers in time — try again. It is refused, with no retry, " +
+      "when none of your lines is in the group anymore. A member's number can be null " +
       "when the line has no number for them, and a photo is null when they have none or it wasn't " +
       "ready in time. Only WhatsApp groups have this; an iMessage group is refused.",
     inputSchema: {
