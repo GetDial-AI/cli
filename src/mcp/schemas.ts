@@ -185,6 +185,20 @@ export const groupSchema = z.object({
     .string()
     .nullable()
     .describe("The group's current name, or null when no line could report it in time"),
+  description: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "The group's description, or null when it has none, no line could report it in time, or it's an iMessage group",
+    ),
+  avatarUrl: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "URL of the group's photo, or null when it has none, it wasn't ready in time, or it's an iMessage group",
+    ),
   createdAt: z
     .string()
     .optional()
@@ -223,6 +237,22 @@ export const groupSchema = z.object({
     .boolean()
     .optional()
     .describe("True when data retention cleared the most recent message's content"),
+});
+
+/** One member of a WhatsApp group, as list_group_participants returns them. Mirrors the hosted server's `groupParticipantSchema`. */
+export const groupParticipantSchema = z.object({
+  number: z
+    .string()
+    .nullable()
+    .describe("The member's number, E.164 — null when the line has no number for them"),
+  name: z
+    .string()
+    .nullable()
+    .describe("The name the member set for themselves on WhatsApp, or null"),
+  avatarUrl: z
+    .string()
+    .nullable()
+    .describe("URL of the member's photo, or null when they have none or it wasn't ready in time"),
 });
 
 /**
@@ -288,6 +318,13 @@ export const messageSchema = z
   .object({
     id: z.string(),
     from: z.string().describe("Sender, E.164. On a group message, the participant who sent it"),
+    senderName: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The name the sender set for themselves on WhatsApp, as it was when the message arrived; null when unknown, on outbound messages, and on other channels",
+      ),
     to: z
       .string()
       .nullable()

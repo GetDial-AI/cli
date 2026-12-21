@@ -29,6 +29,7 @@ const TOOLS = new Set([
   "get_webhook_secret",
   "list_calls",
   "list_contacts",
+  "list_group_participants",
   "list_groups",
   "list_messages",
   "list_numbers",

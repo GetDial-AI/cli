@@ -26,6 +26,12 @@ export type MessageRow = {
   /** Who sent it. On an inbound group message, the participant — not the group. */
   from: string;
   /**
+   * On an inbound WhatsApp message, the name the sender set for themselves on WhatsApp,
+   * as it was when the message arrived. Null when unknown, on outbound messages, and on
+   * other channels.
+   */
+  senderName?: string | null;
+  /**
    * The destination, and null exactly when `groupId` is set: a group message is
    * addressed to the group, which is not a phone number. Which of the account's
    * numbers the conversation is on is `phoneNumberId`.

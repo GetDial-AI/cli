@@ -48,6 +48,7 @@ dial message --to +14155550123 --channel whatsapp --body "Hello over WhatsApp" -
 ```bash
 dial group create --channel whatsapp --name "Launch crew" --participant +14155550123 --participant +14155550188
 dial message --group <id> --body "Welcome!"
+dial group participants <id>   # who is in it: number, name, photo URL
 ```
 
 Some participants may be left out (shown as `not added` with a reason). Message them one-to-one instead. A `504` means the group may still exist: check `dial group list` before retrying.

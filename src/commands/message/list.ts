@@ -43,8 +43,11 @@ export async function runMessageList(opts: MessageListOptions): Promise<number> 
         : m.poll
           ? `poll: ${m.body} — ${m.poll.options.map((o) => `${o.text} (${o.votes.length})`).join(" · ")}`
           : m.body;
+      // The name a WhatsApp sender gave themselves rides next to their number, so a
+      // group thread reads as people rather than a column of numbers.
+      const sender = m.senderName ? `${m.from} (${m.senderName})` : m.from;
       console.log(
-        `${m.createdAt}  ${(m.direction ?? "").padEnd(8)}  ${m.from} -> ${destination}  ${text}${mediaTag}`,
+        `${m.createdAt}  ${(m.direction ?? "").padEnd(8)}  ${sender} -> ${destination}  ${text}${mediaTag}`,
       );
     }
     return 0;
