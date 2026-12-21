@@ -48,8 +48,8 @@ const inputSchema = {
     .boolean()
     .optional()
     .describe(
-      "Buy a Local number: a real US carrier number that texts US numbers from day one (capabilities " +
-        '["sms","local"]), SMS only, $35/mo, ready at once, pay-as-you-go only. With areaCode it ' +
+      'Buy a Local number: a real US carrier number that texts US numbers from day one (type "local"), ' +
+        "SMS only, $35/mo, ready at once, pay-as-you-go only. With areaCode it " +
         "is taken only in that area code. Can't be combined with includeImessage or whatsapp; WhatsApp can be added " +
         "to it later. When none is available the purchase is refused with local_unavailable and nothing is charged, " +
         "so retrying shortly is safe",

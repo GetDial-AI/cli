@@ -31,6 +31,13 @@ export const phoneNumberSchema = z
     number: z.string().describe("E.164 phone number"),
     nickname: z.string().nullable().optional().describe("Human-readable label for the number"),
     country: z.string().optional(),
+    type: z
+      .enum(["virtual", "local"])
+      .optional()
+      .describe(
+        '"local": a real US carrier number that texts US numbers from day one (Local numbers, iMessage numbers ' +
+          'and WhatsApp lines). "virtual": every other number, which texts US numbers after a one-time 10DLC registration',
+      ),
     inboundInstruction: z.string().nullable().optional(),
     inboundVoiceGender: z
       .string()
