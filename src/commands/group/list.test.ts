@@ -182,6 +182,81 @@ describe("group list and the group/channel flags", () => {
     assert.match(logged.join("\n"), /inbound-first/);
   });
 
+  it("--local buys a Local number in the area code asked for", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    api = await startMockApi((m, u, body) => {
+      if (m !== "POST" || u !== "/api/v1/numbers") return undefined;
+      bodies.push(JSON.parse(body));
+      return {
+        status: 201,
+        json: {
+          number: {
+            id: "pn_local",
+            number: "+14155550199",
+            country: "US",
+            capabilities: ["sms", "preapproved_10dlc"],
+            setupStatus: "ready",
+          },
+        },
+      };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    const code = await runNumberPurchase({
+      inboundInstruction: "hi",
+      explicitProgrammaticConsent: "consented",
+      local: true,
+      areaCode: "415",
+      json: false,
+    });
+    assert.equal(code, 0);
+    assert.deepEqual(bodies[0].capabilities, ["sms", "preapproved_10dlc"]);
+    // Strict for a Local number, so it is sent.
+    assert.equal(bodies[0].areaCode, "415");
+    assert.equal(bodies[0].whatsapp, undefined);
+    assert.match(logged.join("\n"), /Local number/);
+  });
+
+  it("--local says nothing was charged when none is available", async () => {
+    api = await startMockApi((m, u) => {
+      if (m !== "POST" || u !== "/api/v1/numbers") return undefined;
+      return { status: 503, json: { error: { code: "local_unavailable", message: "No Local numbers" } } };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    const code = await runNumberPurchase({
+      inboundInstruction: "hi",
+      explicitProgrammaticConsent: "consented",
+      local: true,
+      json: false,
+    });
+    assert.notEqual(code, 0);
+    assert.match(errored.join("\n"), /Nothing was bought or charged/);
+  });
+
+  it("--local with --whatsapp is refused before anything is sent", async () => {
+    let calls = 0;
+    api = await startMockApi(() => {
+      calls++;
+      return undefined;
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    const code = await runNumberPurchase({
+      inboundInstruction: "hi",
+      explicitProgrammaticConsent: "consented",
+      local: true,
+      whatsapp: true,
+      json: false,
+    });
+    assert.notEqual(code, 0);
+    assert.equal(calls, 0);
+    assert.match(errored.join("\n"), /can't be bought together with iMessage or WhatsApp/);
+  });
+
   it("--whatsapp with --include-imessage stays the iMessage add-on", async () => {
     const bodies: Record<string, unknown>[] = [];
     api = await startMockApi((m, u, body) => {

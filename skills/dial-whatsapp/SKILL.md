@@ -23,7 +23,7 @@ dial number purchase --include-imessage --whatsapp \
 
 - Ask the user before buying. The number arrives with `whatsapp: ready`. If none is available right now, the purchase is refused with nothing bought or charged, so retrying shortly is safe.
 
-Or connect WhatsApp to an iMessage number you already hold:
+Or connect WhatsApp to an iMessage number or Local number you already hold:
 
 ```bash
 dial number whatsapp <id|E.164|nickname>

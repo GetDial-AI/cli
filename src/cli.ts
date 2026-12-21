@@ -307,7 +307,11 @@ number
   )
   .option(
     "--area-code <code>",
-    "preferred US area code (only US numbers can be provisioned; ignored with --include-imessage)",
+    "preferred US area code (only US numbers can be provisioned; ignored with --include-imessage and --whatsapp; strict with --local)",
+  )
+  .option(
+    "--local",
+    "buy a Local number: a real US carrier number that texts US numbers from day one (SMS only, $35/mo, ready at once, pay-as-you-go only). With --area-code it is taken only in that area code. WhatsApp can be added later with `dial number whatsapp`",
   )
   .option(
     "--include-imessage",
@@ -333,6 +337,7 @@ number
         areaCode: opts.areaCode,
         includeImessage: !!opts.includeImessage,
         whatsapp: !!opts.whatsapp,
+        local: !!opts.local,
         callingEnabled: opts.calling,
         json: !!opts.json,
       }),
@@ -342,7 +347,7 @@ number
 number
   .command("whatsapp <number>")
   .description(
-    "Connect WhatsApp to an iMessage number you already hold (+$50/mo). POST /api/v1/numbers/<id>/whatsapp.",
+    "Connect WhatsApp to an iMessage or Local number you already hold. POST /api/v1/numbers/<id>/whatsapp.",
   )
   .option("--json", "machine-readable output")
   .action(async (number: string, opts) =>

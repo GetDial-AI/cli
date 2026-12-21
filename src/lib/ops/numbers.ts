@@ -139,6 +139,12 @@ export async function purchaseNumber(opts: {
    * includeImessage it adds WhatsApp to the new iMessage number.
    */
   whatsapp?: boolean;
+  /**
+   * A Local number: a real US carrier number that texts US numbers from day one (capabilities
+   * ["sms","preapproved_10dlc"]), SMS only, ready at once. Can't be combined with includeImessage
+   * or whatsapp; WhatsApp can be added to it later with `dial number whatsapp`.
+   */
+  local?: boolean;
 }): Promise<PhoneNumberRow> {
   const auth = maybeAuth();
   const body: Record<string, unknown> = {
@@ -150,8 +156,17 @@ export async function purchaseNumber(opts: {
   // Only sent when asked for, so the server's default (on) stays the one place
   // that decides what an unspecified number does.
   if (opts.callingEnabled !== undefined) body.callingEnabled = opts.callingEnabled;
-  // iMessage and WhatsApp numbers ignore areaCode, so only send it for standard numbers.
-  if (opts.includeImessage) {
+  // A Local number is its own kind: the server refuses it alongside iMessage or WhatsApp, so say so
+  // here before anything is sent rather than after a round-trip.
+  if (opts.local && (opts.includeImessage || opts.whatsapp)) {
+    throw new DialError("bad_request", LOCAL_FLAG_CONFLICT, 400);
+  }
+  // iMessage and WhatsApp numbers ignore areaCode, so only send it for standard and Local numbers.
+  if (opts.local) {
+    body.capabilities = ["sms", "preapproved_10dlc"];
+    // Strict for a Local number: taken only in that area code, else refused with local_unavailable.
+    if (opts.areaCode) body.areaCode = opts.areaCode;
+  } else if (opts.includeImessage) {
     body.capabilities = ["sms", "call", "imessage"];
     if (opts.whatsapp) body.whatsapp = true;
   } else if (opts.whatsapp) {
@@ -166,6 +181,14 @@ export async function purchaseNumber(opts: {
     // the CLI keeps the server's text and not its code.
     if (res.status === 503 && opts.whatsapp) {
       throw new DialError("whatsapp_numbers_unavailable", WHATSAPP_NUMBERS_UNAVAILABLE, 503);
+    }
+    // Same for a Local number: none in stock (or none in the asked-for area code), nothing charged.
+    if (res.status === 503 && opts.local) {
+      throw new DialError(
+        "local_unavailable",
+        opts.areaCode ? LOCAL_NUMBERS_UNAVAILABLE_IN_AREA(opts.areaCode) : LOCAL_NUMBERS_UNAVAILABLE,
+        503,
+      );
     }
     throw new DialError("purchase_failed", res.error, res.status);
   }
@@ -186,6 +209,15 @@ export type WhatsappStatus =
 export function whatsappInProgress(status: WhatsappStatus | undefined): boolean {
   return status === "provisioning" || status === "warming_up" || status === "offline";
 }
+
+export const LOCAL_NUMBERS_UNAVAILABLE =
+  "No Local numbers are available right now. Nothing was bought or charged — it's safe to retry shortly.";
+
+export const LOCAL_NUMBERS_UNAVAILABLE_IN_AREA = (areaCode: string): string =>
+  `No Local numbers are available in area code ${areaCode} right now. Nothing was bought or charged — retry shortly, or leave out the area code to take any US Local number.`;
+
+export const LOCAL_FLAG_CONFLICT =
+  "A Local number can't be bought together with iMessage or WhatsApp. Buy it on its own; WhatsApp can be added to it later (`dial number whatsapp`).";
 
 export const WHATSAPP_NUMBERS_UNAVAILABLE =
   "WhatsApp numbers are temporarily unavailable. Nothing was bought or charged — it's safe to retry shortly.";

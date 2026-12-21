@@ -27,7 +27,7 @@ const inputSchema = {
     .string()
     .optional()
     .describe(
-      "Preferred US area code; omitted → any available US number. Only US numbers can be provisioned at this time. Ignored for iMessage numbers",
+      "Preferred US area code; omitted → any available US number. Only US numbers can be provisioned at this time. Ignored for iMessage numbers and WhatsApp lines; strict for a Local number",
     ),
   includeImessage: z
     .boolean()
@@ -43,6 +43,16 @@ const inputSchema = {
         "channel 'whatsapp' to send WhatsApp. With includeImessage: an iMessage number with WhatsApp added. The line " +
         "is inbound-first unless the account is enabled for outbound-first lines (whatsapp.mode): an inbound-first " +
         "line can message only people who messaged it first, and anything else is refused with whatsapp_inbound_first",
+    ),
+  local: z
+    .boolean()
+    .optional()
+    .describe(
+      "Buy a Local number: a real US carrier number that texts US numbers from day one (capabilities " +
+        "[\"sms\",\"preapproved_10dlc\"]), SMS only, $35/mo, ready at once, pay-as-you-go only. With areaCode it " +
+        "is taken only in that area code. Can't be combined with includeImessage or whatsapp; WhatsApp can be added " +
+        "to it later. When none is available the purchase is refused with local_unavailable and nothing is charged, " +
+        "so retrying shortly is safe",
     ),
   callingEnabled: z
     .boolean()
@@ -72,6 +82,7 @@ export const purchaseNumberTool: ToolModule = {
         includeImessage: args.includeImessage as boolean | undefined,
         callingEnabled: args.callingEnabled as boolean | undefined,
         whatsapp: args.whatsapp as boolean | undefined,
+        local: args.local as boolean | undefined,
       }),
     }),
 };
