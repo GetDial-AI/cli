@@ -14,6 +14,8 @@ export type NumberPurchaseOptions = {
    * buys an iMessage number with WhatsApp added.
    */
   whatsapp?: boolean;
+  /** A Local number: a real US carrier number that texts US numbers from day one, SMS only. */
+  local?: boolean;
   /** Whether calling is switched on for the new number; undefined → on. */
   callingEnabled?: boolean;
   json: boolean;
@@ -30,6 +32,7 @@ export async function runNumberPurchase(opts: NumberPurchaseOptions): Promise<nu
       includeImessage: opts.includeImessage,
       callingEnabled: opts.callingEnabled,
       whatsapp: opts.whatsapp,
+      local: opts.local,
     });
     if (opts.json) {
       console.log(JSON.stringify({ ok: true, number: n }));
@@ -41,6 +44,10 @@ export async function runNumberPurchase(opts: NumberPurchaseOptions): Promise<nu
       // Only worth a line when it isn't the default — a messaging-only line is
       // a surprising thing to discover later.
       if (n.callingEnabled === false) console.log(`  calling:  off (messaging only)`);
+      // A Local number is ready at once; say what it is, since its kind decides what can be added.
+      if (opts.local) {
+        console.log(`  type:     Local number — texts US numbers from day one; SMS only.`);
+      }
       // iMessage numbers provision asynchronously: the number is returned right
       // away in setupStatus "provisioning". Tell the user to poll before using it.
       if (opts.includeImessage) {
