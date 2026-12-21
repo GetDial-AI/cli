@@ -20,6 +20,7 @@ import { runNumberSet } from "./commands/number/set.ts";
 import { runNumberWhatsapp } from "./commands/number/whatsapp.ts";
 import { runGroupList } from "./commands/group/list.ts";
 import { runGroupCreate } from "./commands/group/create.ts";
+import { runGroupParticipants } from "./commands/group/participants.ts";
 import { runLookup } from "./commands/lookup/lookup.ts";
 import { runContactsList } from "./commands/contacts/list.ts";
 import { runMessageSend } from "./commands/message/send.ts";
@@ -703,6 +704,16 @@ group
   .description("List the group conversations your lines are in. GET /api/v1/groups.")
   .option("--json", "machine-readable output")
   .action(async (opts) => process.exit(await runGroupList({ json: !!opts.json })));
+
+group
+  .command("participants <groupId>")
+  .description(
+    "List who is in a WhatsApp group: each member's number, name and photo URL (your own line is not listed). GET /api/v1/groups/<id>/participants.",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (groupId: string, opts) =>
+    process.exit(await runGroupParticipants({ groupId, json: !!opts.json })),
+  );
 
 group
   .command("create")

@@ -34,6 +34,13 @@ const EXPECTED = [...OPERATIONAL_TOOL_NAMES, ...LOCAL_ONLY_TOOL_NAMES];
 // another — if the two files disagree, the fix is the server missing a tool.
 const REMOTE = OPERATIONAL_TOOL_NAMES;
 
+/** A registered tool's config, failing the test when the tool is missing. */
+function toolConfig(name: string) {
+  const tool = tools.find((t) => t.name === name);
+  assert.ok(tool, `${name} must be registered on the local server`);
+  return tool.config;
+}
+
 describe("mcp tools", () => {
   it("registers exactly the expected tools with unique names", () => {
     const names = tools.map((t) => t.name);
@@ -67,6 +74,32 @@ describe("mcp tools", () => {
       groups.element.safeParse({ id: "grp_1", channel: "sms", name: null }).success,
       false,
     );
+  });
+
+  it("list_group_participants takes a groupId and declares each member's number, name and photo", () => {
+    const { inputSchema, outputSchema, annotations } = toolConfig("list_group_participants");
+    const input = z.object(inputSchema);
+    assert.equal(input.safeParse({ groupId: "grp_1" }).success, true);
+    assert.equal(input.safeParse({ groupId: "" }).success, false);
+    assert.equal(input.safeParse({}).success, false);
+    const participants = outputSchema?.participants as z.ZodArray<z.ZodObject<z.ZodRawShape>>;
+    assert.equal(
+      participants.element.safeParse({ number: null, name: "Ana", avatarUrl: null }).success,
+      true,
+    );
+    assert.equal(annotations?.readOnlyHint, true);
+  });
+
+  it("list_groups declares a group's description and photo; list_messages declares senderName", () => {
+    const groups = toolConfig("list_groups").outputSchema?.groups as z.ZodArray<
+      z.ZodObject<z.ZodRawShape>
+    >;
+    assert.ok("description" in groups.element.shape);
+    assert.ok("avatarUrl" in groups.element.shape);
+    const messages = toolConfig("list_messages").outputSchema?.messages as z.ZodArray<
+      z.ZodObject<z.ZodRawShape>
+    >;
+    assert.ok("senderName" in messages.element.shape, "messageSchema is missing senderName");
   });
 
   it("get_call and list_calls declare failureReason in the call output schema", () => {
