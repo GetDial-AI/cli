@@ -51,8 +51,9 @@ const inputSchema = {
       'Buy a Local number: a real US carrier number that texts US numbers from day one (type "local"), ' +
         "SMS only, $35/mo, ready at once, pay-as-you-go only. With areaCode it " +
         "is taken only in that area code. Can't be combined with includeImessage or whatsapp; WhatsApp can be added " +
-        "to it later. When none is available the purchase is refused with local_unavailable and nothing is charged, " +
-        "so retrying shortly is safe",
+        "to it later. With none in that area code the purchase is refused with not_found (try another area code or " +
+        "leave it out); when no Local number is available at all, with local_unavailable (retrying shortly is safe). " +
+        "Nothing is charged either way",
     ),
   callingEnabled: z
     .boolean()

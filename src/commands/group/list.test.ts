@@ -241,6 +241,26 @@ describe("group list and the group/channel flags", () => {
     assert.match(errored.join("\n"), /Nothing was bought or charged/);
   });
 
+  it("--local --area-code with none in that area code says to try another, nothing charged", async () => {
+    api = await startMockApi((m, u) => {
+      if (m !== "POST" || u !== "/api/v1/numbers") return undefined;
+      return { status: 404, json: { error: "No US numbers are available in area code 907." } };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    const code = await runNumberPurchase({
+      inboundInstruction: "hi",
+      explicitProgrammaticConsent: "consented",
+      local: true,
+      areaCode: "907",
+      json: false,
+    });
+    assert.notEqual(code, 0);
+    assert.match(errored.join("\n"), /area code 907/);
+    assert.match(errored.join("\n"), /Nothing was bought or charged/);
+  });
+
   it("--local with --whatsapp is refused before anything is sent", async () => {
     let calls = 0;
     api = await startMockApi(() => {
