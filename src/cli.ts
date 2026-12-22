@@ -716,7 +716,7 @@ group
 group
   .command("participants <groupId>")
   .description(
-    "List who is in a WhatsApp group: each member's number, name and photo URL (your own line is not listed). GET /api/v1/groups/<id>/participants.",
+    "List who is in a WhatsApp group: each member's number, name and photo URL (your own numbers in the group are listed too). GET /api/v1/groups/<id>/participants.",
   )
   .option("--json", "machine-readable output")
   .action(async (groupId: string, opts) =>

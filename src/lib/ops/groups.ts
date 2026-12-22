@@ -47,7 +47,7 @@ export async function listGroups(opts: { numberId?: string } = {}): Promise<Grou
   return res.data.groups ?? [];
 }
 
-/** One member of a WhatsApp group, other than the account's own line. */
+/** One member of a WhatsApp group, your own numbers included. */
 export type GroupParticipant = {
   /** The member's number, E.164 — null when the line has no number for them. */
   number: string | null;

@@ -80,11 +80,11 @@ describe("group participants", () => {
     assert.deepEqual(JSON.parse(logged[0]), { ok: true, participants: PARTICIPANTS });
   });
 
-  it("says so plainly when nobody but your own line is in the group", async () => {
+  it("says so plainly when the group has no participants", async () => {
     await serve(200, { participants: [] });
 
     assert.equal(await runGroupParticipants({ groupId: "grp_1", json: false }), 0);
-    assert.match(logged.join("\n"), /no other participants/);
+    assert.match(logged.join("\n"), /no participants/);
   });
 
   it("a 503 surfaces the server's try-again message as whatsapp_unavailable", async () => {
