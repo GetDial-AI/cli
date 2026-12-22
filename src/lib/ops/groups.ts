@@ -8,16 +8,12 @@ export type GroupRow = {
   /** The channel the group is on — the same value its messages carry. Never changes. */
   channel: "whatsapp" | "imessage";
   /**
-   * The group's current name, or null when no line could report it in time.
-   *
-   * Dial stores no copy: participants rename groups, so the name is read live from
-   * the line holding the conversation. A line that cannot answer yields null here
-   * rather than failing the whole listing.
+   * The group's current name, or null when it isn't available.
    */
   name: string | null;
   /**
    * The group's description, or null when it has none, no line could report it in time,
-   * or it is an iMessage group. Read live, like the name.
+   * or it is an iMessage group.
    */
   description?: string | null;
   /**
@@ -65,9 +61,8 @@ export type GroupParticipant = {
  * Who is in a WhatsApp group. GET /api/v1/groups/<id>/participants.
  *
  * Shared by `dial group participants` and the local MCP `list_group_participants` tool.
- * The list is read live from one of the account's lines in the group, so a line that
- * doesn't answer in time is a 503 (`whatsapp_unavailable`) worth retrying. A 409
- * (`no_line_in_group`) means every line answered and none is in the group anymore, which no retry
+ * A 503 (`whatsapp_unavailable`) means the list wasn't available in time and is worth retrying. A 409
+ * (`no_line_in_group`) means none of the account's lines is in the group anymore, which no retry
  * changes. A 404 is a group not on the account; a 400 is an iMessage group, which has no
  * participant list.
  */
