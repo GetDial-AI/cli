@@ -34,10 +34,19 @@ export type GroupRow = {
  *
  * Shared by `dial group list` and the local MCP `list_groups` tool, so both speak to
  * the API through one place and inherit the saved key the same way.
+ *
+ * `numberId` narrows the list to the groups one of the account's own lines is in. An id not
+ * on the account answers with an empty list, not an error.
  */
-export async function listGroups(): Promise<GroupRow[]> {
+export async function listGroups(opts: { numberId?: string } = {}): Promise<GroupRow[]> {
   const auth = maybeAuth();
-  const res = await apiGet<{ groups: GroupRow[] }>("/api/v1/groups", auth?.apiKey);
+  const params = new URLSearchParams();
+  if (opts.numberId) params.set("numberId", opts.numberId);
+  const qs = params.toString();
+  const res = await apiGet<{ groups: GroupRow[] }>(
+    qs ? `/api/v1/groups?${qs}` : "/api/v1/groups",
+    auth?.apiKey,
+  );
   if (!res.ok) throw new DialError("list_failed", res.error, res.status);
   return res.data.groups ?? [];
 }

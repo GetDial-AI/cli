@@ -76,6 +76,35 @@ describe("group list and the group/channel flags", () => {
     assert.match(out, /grp_2\s+imessage\s+—/);
   });
 
+  it("--number-id sends numberId and narrows the list to that line", async () => {
+    const seen: string[] = [];
+    api = await startMockApi((m, u) => {
+      if (m !== "GET" || !u.startsWith("/api/v1/groups")) return undefined;
+      seen.push(u);
+      return { status: 200, json: { groups: [] } };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    assert.equal(await runGroupList({ numberId: "pn_1", json: false }), 0);
+    assert.deepEqual(seen, ["/api/v1/groups?numberId=pn_1"]);
+    assert.match(logged.join("\n"), /no groups on that number/);
+  });
+
+  it("sends no numberId when the flag is absent", async () => {
+    const seen: string[] = [];
+    api = await startMockApi((m, u) => {
+      if (m !== "GET" || !u.startsWith("/api/v1/groups")) return undefined;
+      seen.push(u);
+      return { status: 200, json: { groups: [] } };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    assert.equal(await runGroupList({ json: false }), 0);
+    assert.deepEqual(seen, ["/api/v1/groups"]);
+  });
+
   it("--json emits the API shape unchanged", async () => {
     api = await startMockApi((m, u) =>
       m === "GET" && u === "/api/v1/groups"

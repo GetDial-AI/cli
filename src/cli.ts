@@ -707,8 +707,11 @@ const group = program
 group
   .command("list")
   .description("List the group conversations your lines are in. GET /api/v1/groups.")
+  .option("--number-id <id>", "only groups this number is in")
   .option("--json", "machine-readable output")
-  .action(async (opts) => process.exit(await runGroupList({ json: !!opts.json })));
+  .action(async (opts) =>
+    process.exit(await runGroupList({ numberId: opts.numberId, json: !!opts.json })),
+  );
 
 group
   .command("participants <groupId>")

@@ -15,9 +15,15 @@ export const listGroupsTool: ToolModule = {
       "A group's name can be null — it is read live from the line holding the conversation, so a line " +
       "that can't answer in time yields a null name rather than hiding the group. " +
       "There is no join event: list again to see a group your line was just added to.",
-    inputSchema: {},
+    inputSchema: {
+      numberId: z
+        .string()
+        .optional()
+        .describe("Only the groups a single phone number id on the account is in"),
+    },
     outputSchema: { groups: z.array(groupSchema) },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
-  run: async () => jsonResult({ groups: await listGroups() }),
+  run: async (args) =>
+    jsonResult({ groups: await listGroups({ numberId: args.numberId as string | undefined }) }),
 };
