@@ -90,14 +90,15 @@ export async function listGroupParticipants(groupId: string): Promise<GroupParti
   return res.data.participants ?? [];
 }
 
-/** Why a participant asked for at group creation is not in the group. */
-export type GroupNotAddedReason = "privacy_restricted" | "not_added";
+/** Why a participant asked for at group creation, or in an add, is not in the group. */
+export type GroupNotAddedReason = "privacy_restricted" | "already_member" | "not_added";
 
 export type GroupNotAdded = {
   /** The participant, E.164 — null only when the line could not name them. */
   number: string | null;
   /**
    * `privacy_restricted`: their privacy settings only let contacts add them to groups.
+   * `already_member`: they are in the group already (adding only).
    * `not_added`: anything else. Treat an unrecognized value like `not_added`.
    */
   reason: GroupNotAddedReason;
@@ -140,4 +141,69 @@ export async function createGroup(opts: {
   );
   if (!res.ok) throw new DialError("create_failed", res.error, res.status);
   return { group: res.data.group, notAdded: res.data.notAdded ?? [] };
+}
+
+export type AddedParticipants = {
+  /** The numbers now in the group, E.164. */
+  added: string[];
+  /** Participants who are not in the group, each with a reason. Empty when everyone was added. */
+  notAdded: GroupNotAdded[];
+};
+
+/**
+ * Add people to a WhatsApp group one of the account's lines is in.
+ * POST /api/v1/groups/<id>/participants.
+ *
+ * Shared by `dial group add` and the local MCP `add_group_participants` tool. Unlike a
+ * create, the from-number does NOT default to the saved one: the group already has lines in
+ * it, and with neither given the server picks one of them. Only an explicitly named line is
+ * forwarded.
+ *
+ * Safe to retry: someone already in the group comes back as `already_member`. A 403
+ * (`group_admin_only`) means only admins may add members and none of the account's lines in
+ * the group is one; nothing was sent, and no retry changes it. A 409 (`no_line_in_group`)
+ * means none of the account's lines is in the group anymore. A 429 and a 503
+ * (`whatsapp_unavailable`) are worth retrying later.
+ */
+export async function addGroupParticipants(
+  groupId: string,
+  opts: {
+    participants: string[];
+    /** Flexible ref: number id, owned E.164, or nickname. Exclusive with fromNumberId. */
+    fromNumber?: string;
+    fromNumberId?: string;
+  },
+): Promise<AddedParticipants> {
+  const auth = maybeAuth();
+  const explicitFrom = opts.fromNumber !== undefined || opts.fromNumberId !== undefined;
+  const from = explicitFrom ? resolveFromSelector(auth, opts) : {};
+  const res = await apiPost<AddedParticipants>(
+    `/api/v1/groups/${encodeURIComponent(groupId)}/participants`,
+    { participants: opts.participants, ...from },
+    auth?.apiKey,
+  );
+  if (!res.ok) {
+    // The server's message already says what to do, so it is passed through as is; only
+    // the machine code is mapped here. A 403 keeps the server's own code: group_admin_only,
+    // or a line-level refusal such as whatsapp_inbound_first.
+    const serverCode = (res.body as { code?: unknown } | undefined)?.code;
+    const code =
+      res.status === 404
+        ? "not_found"
+        : res.status === 400
+          ? "bad_request"
+          : res.status === 403
+            ? typeof serverCode === "string"
+              ? serverCode
+              : "add_failed"
+            : res.status === 409
+              ? "no_line_in_group"
+              : res.status === 429
+                ? "rate_limited"
+                : res.status === 503
+                  ? "whatsapp_unavailable"
+                  : "add_failed";
+    throw new DialError(code, res.error, res.status);
+  }
+  return { added: res.data.added ?? [], notAdded: res.data.notAdded ?? [] };
 }

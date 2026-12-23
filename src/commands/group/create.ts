@@ -20,9 +20,9 @@ const MAX_PARTICIPANTS = 256;
 
 /** A not-added reason in plain English. An unrecognized reason reads like `not_added`. */
 export function notAddedReason(reason: GroupNotAdded["reason"] | string): string {
-  return reason === "privacy_restricted"
-    ? "their privacy settings only let contacts add them"
-    : "they couldn't be added";
+  if (reason === "privacy_restricted") return "their privacy settings only let contacts add them";
+  if (reason === "already_member") return "they are in the group already";
+  return "they couldn't be added";
 }
 
 export async function runGroupCreate(opts: GroupCreateOptions): Promise<number> {

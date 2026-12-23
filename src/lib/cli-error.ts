@@ -11,6 +11,9 @@ const EXIT_1_CODES = new Set([
   "bad_request",
   // None of the account's lines is in the group anymore: no retry changes it.
   "no_line_in_group",
+  // Only admins may add members to the group, and none of the account's lines in it is one.
+  // Nothing was sent; no retry changes it.
+  "group_admin_only",
 ]);
 
 /**

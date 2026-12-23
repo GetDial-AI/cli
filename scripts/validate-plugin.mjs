@@ -16,6 +16,7 @@ const root = path.join(repo, "plugins", "dial");
 // The remote MCP server's tools. Update when the server adds or renames one.
 // Not read from src/mcp: the local server also has tools the remote one lacks.
 const TOOLS = new Set([
+  "add_group_participants",
   "add_policy_entries",
   "create_group",
   "create_policy",

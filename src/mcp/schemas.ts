@@ -256,7 +256,7 @@ export const groupParticipantSchema = z.object({
 });
 
 /**
- * A participant asked for at group creation who is not in the group. Mirrors the hosted
+ * A participant asked for at group creation, or in an add, who is not in the group. Mirrors the hosted
  * server's `groupNotAddedSchema`. `reason` is a plain string so a value added later
  * doesn't fail validation; treat an unrecognized one like `not_added`.
  */
@@ -269,7 +269,7 @@ export const groupNotAddedSchema = z.object({
     .string()
     .describe(
       "privacy_restricted: their privacy settings only let contacts add them to groups. " +
-        "not_added: anything else",
+        "already_member: they are in the group already (adding only). not_added: anything else",
     ),
 });
 
