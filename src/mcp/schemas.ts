@@ -256,6 +256,23 @@ export const groupParticipantSchema = z.object({
 });
 
 /**
+ * Someone whose admin role did not change, as promote_group_participants and
+ * demote_group_participants return them. Mirrors the hosted server's `groupAdminNotChangedSchema`.
+ * `reason` is a plain string so a value added later doesn't fail validation.
+ */
+export const groupAdminNotChangedSchema = z.object({
+  number: z
+    .string()
+    .nullable()
+    .describe("The participant, E.164 — null only when the line could not name them"),
+  reason: z
+    .string()
+    .describe(
+      "not_member: they are not in the group. not_promoted / not_demoted: WhatsApp did not change their role for another reason",
+    ),
+});
+
+/**
  * A participant asked for at group creation, or in an add, who is not in the group. Mirrors the hosted
  * server's `groupNotAddedSchema`. `reason` is a plain string so a value added later
  * doesn't fail validation; treat an unrecognized one like `not_added`.

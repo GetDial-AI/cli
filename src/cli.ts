@@ -22,6 +22,7 @@ import { runGroupList } from "./commands/group/list.ts";
 import { runGroupCreate } from "./commands/group/create.ts";
 import { runGroupParticipants } from "./commands/group/participants.ts";
 import { runGroupAdd } from "./commands/group/add.ts";
+import { runGroupDemote, runGroupPromote } from "./commands/group/admins.ts";
 import { runLookup } from "./commands/lookup/lookup.ts";
 import { runContactsList } from "./commands/contacts/list.ts";
 import { runMessageSend } from "./commands/message/send.ts";
@@ -781,6 +782,58 @@ group
   .action(async (groupId: string, numbers: string[], opts) =>
     process.exit(
       await runGroupAdd({
+        groupId,
+        numbers,
+        fromNumber: opts.fromNumber,
+        fromNumberId: opts.fromNumberId,
+        json: !!opts.json,
+      }),
+    ),
+  );
+
+group
+  .command("promote <groupId> <numbers...>")
+  .description(
+    "Make members of a WhatsApp group admins. Your line must be an admin of the group. Safe to retry: promoting an admin changes nothing. POST /api/v1/groups/<id>/admins.",
+  )
+  .option(
+    "--from-number <ref>",
+    "your line in the group that makes them admins: id, owned E.164, or nickname (defaults to one of your lines in the group; exclusive with --from-number-id)",
+  )
+  .option(
+    "--from-number-id <id>",
+    "phoneNumberId of your line that makes them admins (defaults to one of your lines in the group; exclusive with --from-number)",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (groupId: string, numbers: string[], opts) =>
+    process.exit(
+      await runGroupPromote({
+        groupId,
+        numbers,
+        fromNumber: opts.fromNumber,
+        fromNumberId: opts.fromNumberId,
+        json: !!opts.json,
+      }),
+    ),
+  );
+
+group
+  .command("demote <groupId> <numbers...>")
+  .description(
+    "Remove admins of a WhatsApp group as admins; they stay in the group as members. Your line must be an admin of the group. Safe to retry: demoting a member changes nothing. DELETE /api/v1/groups/<id>/admins.",
+  )
+  .option(
+    "--from-number <ref>",
+    "your line in the group that removes them as admins: id, owned E.164, or nickname (defaults to one of your lines in the group; exclusive with --from-number-id)",
+  )
+  .option(
+    "--from-number-id <id>",
+    "phoneNumberId of your line that removes them as admins (defaults to one of your lines in the group; exclusive with --from-number)",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (groupId: string, numbers: string[], opts) =>
+    process.exit(
+      await runGroupDemote({
         groupId,
         numbers,
         fromNumber: opts.fromNumber,

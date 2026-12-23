@@ -1,0 +1,223 @@
+import { describe, it, beforeEach, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { writeAuth } from "../../lib/state.ts";
+import { startMockApi } from "../../test-utils.ts";
+import { runGroupDemote, runGroupPromote } from "./admins.ts";
+
+let tmp: string;
+let api: { url: string; close: () => Promise<void> } | undefined;
+let logged: string[];
+let errored: string[];
+const realLog = console.log;
+const realError = console.error;
+
+function auth() {
+  writeAuth({
+    apiKey: "sk",
+    accountId: "a",
+    email: "e",
+    phoneNumber: "+15550000",
+    phoneNumberId: "pn_default",
+  });
+}
+
+const PATH = "/api/v1/groups/grp_1/admins";
+
+async function serve(
+  method: "POST" | "DELETE",
+  status: number,
+  json: unknown,
+  onBody?: (body: string) => void,
+) {
+  api = await startMockApi((m, u, body) => {
+    if (m !== method || u !== PATH) return undefined;
+    onBody?.(body);
+    return { status, json };
+  });
+  process.env.DIAL_API_URL = api.url;
+  auth();
+}
+
+describe("group promote / demote", () => {
+  beforeEach(() => {
+    tmp = mkdtempSync(join(tmpdir(), "dial-group-admins-"));
+    process.env.HOME = tmp;
+    delete process.env.XDG_DATA_HOME;
+    logged = [];
+    errored = [];
+    console.log = (...a: unknown[]) => void logged.push(a.join(" "));
+    console.error = (...a: unknown[]) => void errored.push(a.join(" "));
+  });
+  afterEach(async () => {
+    console.log = realLog;
+    console.error = realError;
+    rmSync(tmp, { recursive: true, force: true });
+    if (api) await api.close();
+    api = undefined;
+    delete process.env.DIAL_API_URL;
+  });
+
+  it("promote POSTs the numbers with no from-number, and prints who was and wasn't promoted", async () => {
+    let seenBody = "";
+    await serve(
+      "POST",
+      200,
+      {
+        promoted: ["+14155550101"],
+        notPromoted: [
+          { number: "+14155550102", reason: "not_member" },
+          { number: null, reason: "not_promoted" },
+        ],
+      },
+      (b) => {
+        seenBody = b;
+      },
+    );
+
+    const code = await runGroupPromote({
+      groupId: "grp_1",
+      numbers: ["+14155550101", "+14155550102"],
+      json: false,
+    });
+    assert.equal(code, 0);
+    // The saved default line is not sent: the server picks one of your lines in the group.
+    assert.deepEqual(JSON.parse(seenBody), { participants: ["+14155550101", "+14155550102"] });
+    const out = logged.join("\n");
+    assert.match(out, /promoted:\s+\+14155550101/);
+    assert.match(out, /\+14155550102.*not in the group/);
+    assert.match(out, /unknown number.*couldn't be made an admin/);
+    assert.ok(!out.includes("null"), `must not print "null": ${out}`);
+  });
+
+  it("demote sends a DELETE with the numbers and the line in its body", async () => {
+    let seenBody = "";
+    await serve("DELETE", 200, { demoted: ["+14155550101"], notDemoted: [] }, (b) => {
+      seenBody = b;
+    });
+
+    const code = await runGroupDemote({
+      groupId: "grp_1",
+      numbers: ["+14155550101"],
+      fromNumber: "+14155550199",
+      json: false,
+    });
+    assert.equal(code, 0);
+    assert.deepEqual(JSON.parse(seenBody), {
+      participants: ["+14155550101"],
+      fromNumber: "+14155550199",
+    });
+    assert.match(logged.join("\n"), /demoted:\s+\+14155550101/);
+  });
+
+  it("--json emits the API shape unchanged with ok:true", async () => {
+    const body = { demoted: [], notDemoted: [{ number: "+14155550101", reason: "not_demoted" }] };
+    await serve("DELETE", 200, body);
+
+    assert.equal(
+      await runGroupDemote({
+        groupId: "grp_1",
+        numbers: ["+14155550101"],
+        fromNumberId: "pn_x",
+        json: true,
+      }),
+      0,
+    );
+    assert.deepEqual(JSON.parse(logged[0]), { ok: true, ...body });
+  });
+
+  it("a 403 surfaces as group_admin_required, a caller error with no retry", async () => {
+    await serve("POST", 403, {
+      code: "group_admin_required",
+      error: "Only group admins can change who is an admin.",
+    });
+
+    assert.equal(
+      await runGroupPromote({ groupId: "grp_1", numbers: ["+14155550101"], json: true }),
+      1,
+    );
+    assert.deepEqual(JSON.parse(logged[0]), {
+      ok: false,
+      code: "group_admin_required",
+      message: "Only group admins can change who is an admin.",
+      status: 403,
+    });
+  });
+
+  it("a 409 is no_line_in_group (exit 1); a 503 and a 429 are worth retrying (exit 2)", async () => {
+    await serve("POST", 409, {
+      code: "no_line_in_group",
+      error: "None of your lines is in this group anymore.",
+    });
+    assert.equal(
+      await runGroupPromote({ groupId: "grp_1", numbers: ["+14155550101"], json: true }),
+      1,
+    );
+    assert.equal(JSON.parse(logged.at(-1) as string).code, "no_line_in_group");
+
+    await api?.close();
+    await serve("DELETE", 503, {
+      code: "whatsapp_unavailable",
+      error: "WhatsApp didn't confirm the change in time. It's safe to try again.",
+    });
+    assert.equal(
+      await runGroupDemote({ groupId: "grp_1", numbers: ["+14155550101"], json: true }),
+      2,
+    );
+    assert.equal(JSON.parse(logged.at(-1) as string).code, "whatsapp_unavailable");
+
+    await api?.close();
+    await serve("POST", 429, {
+      code: "rate_limited",
+      error: "This line has changed group admins too often recently. Try again later.",
+    });
+    assert.equal(
+      await runGroupPromote({ groupId: "grp_1", numbers: ["+14155550101"], json: false }),
+      2,
+    );
+    assert.match(errored.join("\n"), /too often recently/);
+  });
+
+  it("an iMessage group (400) and an unknown group (404) are caller errors", async () => {
+    await serve("POST", 400, { error: "Changing admins is only supported on WhatsApp groups." });
+    assert.equal(
+      await runGroupPromote({ groupId: "grp_1", numbers: ["+14155550101"], json: false }),
+      1,
+    );
+    assert.match(errored.join("\n"), /only supported on WhatsApp groups/);
+
+    await api?.close();
+    await serve("DELETE", 404, { error: "Group not found" });
+    assert.equal(
+      await runGroupDemote({ groupId: "grp_1", numbers: ["+14155550101"], json: true }),
+      1,
+    );
+    assert.equal(JSON.parse(logged.at(-1) as string).code, "not_found");
+  });
+
+  // --- local validation: refused before any HTTP call ------------------------------
+
+  it("refuses no numbers, or more than 256, without calling the API", async () => {
+    auth();
+    assert.equal(await runGroupPromote({ groupId: "grp_1", numbers: [], json: false }), 2);
+    const many = Array.from({ length: 257 }, (_, i) => `+1415555${String(i).padStart(4, "0")}`);
+    assert.equal(await runGroupDemote({ groupId: "grp_1", numbers: many, json: false }), 2);
+    assert.match(errored.join("\n"), /at least one number to promote/);
+    assert.match(errored.join("\n"), /at most 256/);
+  });
+
+  it("refuses both --from-number and --from-number-id", async () => {
+    auth();
+    const code = await runGroupPromote({
+      groupId: "grp_1",
+      numbers: ["+14155550101"],
+      fromNumber: "+14155550199",
+      fromNumberId: "pn_x",
+      json: false,
+    });
+    assert.equal(code, 2);
+    assert.match(errored.join("\n"), /only one of --from-number and --from-number-id/);
+  });
+});
