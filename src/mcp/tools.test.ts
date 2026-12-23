@@ -62,6 +62,12 @@ describe("mcp tools", () => {
     );
   });
 
+  it("list_groups accepts an optional numberId", () => {
+    const input = z.object(toolConfig("list_groups").inputSchema);
+    assert.equal(input.safeParse({}).success, true);
+    assert.deepEqual(input.parse({ numberId: "pn_1" }), { numberId: "pn_1" });
+  });
+
   it("list_groups declares each group's channel, as the hosted server does", () => {
     const tool = tools.find((t) => t.name === "list_groups")!;
     const groups = tool.config.outputSchema!.groups as z.ZodArray<z.ZodObject<z.ZodRawShape>>;

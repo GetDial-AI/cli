@@ -707,13 +707,16 @@ const group = program
 group
   .command("list")
   .description("List the group conversations your lines are in. GET /api/v1/groups.")
+  .option("--number-id <id>", "only groups this number is in")
   .option("--json", "machine-readable output")
-  .action(async (opts) => process.exit(await runGroupList({ json: !!opts.json })));
+  .action(async (opts) =>
+    process.exit(await runGroupList({ numberId: opts.numberId, json: !!opts.json })),
+  );
 
 group
   .command("participants <groupId>")
   .description(
-    "List who is in a WhatsApp group: each member's number, name and photo URL (your own line is not listed). GET /api/v1/groups/<id>/participants.",
+    "List who is in a WhatsApp group: each member's number, name and photo URL (your own numbers in the group are listed too). GET /api/v1/groups/<id>/participants.",
   )
   .option("--json", "machine-readable output")
   .action(async (groupId: string, opts) =>

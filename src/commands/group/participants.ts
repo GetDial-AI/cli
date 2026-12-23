@@ -12,7 +12,7 @@ export async function runGroupParticipants(opts: GroupParticipantsOptions): Prom
       return 0;
     }
     if (participants.length === 0) {
-      console.log("no other participants. your own line is not listed.");
+      console.log("no participants.");
       return 0;
     }
     for (const p of participants) {
