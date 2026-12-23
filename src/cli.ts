@@ -21,6 +21,7 @@ import { runNumberWhatsapp } from "./commands/number/whatsapp.ts";
 import { runGroupList } from "./commands/group/list.ts";
 import { runGroupCreate } from "./commands/group/create.ts";
 import { runGroupParticipants } from "./commands/group/participants.ts";
+import { runGroupAdd } from "./commands/group/add.ts";
 import { runLookup } from "./commands/lookup/lookup.ts";
 import { runContactsList } from "./commands/contacts/list.ts";
 import { runMessageSend } from "./commands/message/send.ts";
@@ -702,7 +703,9 @@ program
 
 const group = program
   .command("group")
-  .description("Group conversations your lines are in, and creating new ones (WhatsApp).");
+  .description(
+    "Group conversations your lines are in, creating new ones, and adding people to them (WhatsApp).",
+  );
 
 group
   .command("list")
@@ -756,6 +759,32 @@ group
         fromNumberId: opts.fromNumberId,
         name: opts.name,
         participant: opts.participant,
+        json: !!opts.json,
+      }),
+    ),
+  );
+
+group
+  .command("add <groupId> <numbers...>")
+  .description(
+    "Add people to a WhatsApp group one of your lines is in. Safe to retry: someone already in the group is reported as already a member. POST /api/v1/groups/<id>/participants.",
+  )
+  .option(
+    "--from-number <ref>",
+    "your line in the group that adds them: id, owned E.164, or nickname (defaults to one of your lines in the group; exclusive with --from-number-id)",
+  )
+  .option(
+    "--from-number-id <id>",
+    "phoneNumberId of your line that adds them (defaults to one of your lines in the group; exclusive with --from-number)",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (groupId: string, numbers: string[], opts) =>
+    process.exit(
+      await runGroupAdd({
+        groupId,
+        numbers,
+        fromNumber: opts.fromNumber,
+        fromNumberId: opts.fromNumberId,
         json: !!opts.json,
       }),
     ),

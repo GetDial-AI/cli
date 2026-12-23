@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeAuth } from "../state.ts";
 import { startMockApi } from "../../test-utils.ts";
-import { listGroups, listGroupParticipants } from "./groups.ts";
+import { addGroupParticipants, listGroups, listGroupParticipants } from "./groups.ts";
 import { isDialError } from "./errors.ts";
 import { sendMessage, listMessages } from "./messages.ts";
 
@@ -135,6 +135,102 @@ describe("ops/groups", () => {
       await assert.rejects(
         listGroupParticipants("grp_1"),
         (e) => isDialError(e) && e.code === code && e.status === s,
+      );
+    }
+  });
+
+  it("addGroupParticipants posts the participants and does NOT inherit the saved from-number", async () => {
+    // The group already has the account's lines in it; with no line named, the server
+    // picks one of them. The saved default may not be in the group at all.
+    let seenUrl = "";
+    let seenBody = "";
+    api = await startMockApi((m, u, body) => {
+      if (m !== "POST" || !u.endsWith("/participants")) return undefined;
+      seenUrl = u;
+      seenBody = body;
+      return {
+        status: 200,
+        json: {
+          added: ["+14155550101"],
+          notAdded: [{ number: "+14155550102", reason: "already_member" }],
+        },
+      };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    const res = await addGroupParticipants("grp 1", {
+      participants: ["+14155550101", "+14155550102"],
+    });
+    // The id is path-encoded, never spliced in raw.
+    assert.equal(seenUrl, "/api/v1/groups/grp%201/participants");
+    assert.deepEqual(JSON.parse(seenBody), { participants: ["+14155550101", "+14155550102"] });
+    assert.deepEqual(res, {
+      added: ["+14155550101"],
+      notAdded: [{ number: "+14155550102", reason: "already_member" }],
+    });
+  });
+
+  it("addGroupParticipants forwards an explicitly named line, and refuses both selectors", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    api = await startMockApi((m, u, body) => {
+      if (m !== "POST" || !u.endsWith("/participants")) return undefined;
+      bodies.push(JSON.parse(body));
+      return { status: 200, json: { added: ["+14155550101"], notAdded: [] } };
+    });
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    await addGroupParticipants("grp_1", { participants: ["+14155550101"], fromNumber: "Support" });
+    await addGroupParticipants("grp_1", { participants: ["+14155550101"], fromNumberId: "pn_x" });
+    assert.deepEqual(bodies, [
+      { participants: ["+14155550101"], fromNumber: "Support" },
+      { participants: ["+14155550101"], fromNumberId: "pn_x" },
+    ]);
+
+    await assert.rejects(
+      addGroupParticipants("grp_1", {
+        participants: ["+14155550101"],
+        fromNumber: "Support",
+        fromNumberId: "pn_x",
+      }),
+      (e) => isDialError(e) && e.code === "from_number_conflict",
+    );
+    assert.equal(bodies.length, 2, "a conflicting selector never reaches the API");
+  });
+
+  it("addGroupParticipants maps each refusal to a stable code", async () => {
+    let status = 404;
+    let serverCode: string | undefined;
+    api = await startMockApi((m, u) =>
+      m === "POST" && u.endsWith("/participants")
+        ? {
+            status,
+            json: { error: `status ${status}`, ...(serverCode ? { code: serverCode } : {}) },
+          }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    for (const [s, sent, code] of [
+      [404, "not_found", "not_found"],
+      [400, "bad_request", "bad_request"],
+      [403, "group_admin_only", "group_admin_only"],
+      // Another 403 keeps the server's own code rather than being read as admin-only.
+      [403, "whatsapp_inbound_first", "whatsapp_inbound_first"],
+      [403, undefined, "add_failed"],
+      [409, "no_line_in_group", "no_line_in_group"],
+      [429, "rate_limited", "rate_limited"],
+      [503, "whatsapp_unavailable", "whatsapp_unavailable"],
+      [502, "upstream", "add_failed"],
+    ] as const) {
+      status = s;
+      serverCode = sent;
+      await assert.rejects(
+        addGroupParticipants("grp_1", { participants: ["+14155550101"] }),
+        (e) => isDialError(e) && e.code === code && e.status === s,
+        `${s} ${sent ?? "(no code)"} should map to ${code}`,
       );
     }
   });

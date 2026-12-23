@@ -96,6 +96,44 @@ describe("mcp tools", () => {
     assert.equal(annotations?.readOnlyHint, true);
   });
 
+  it("add_group_participants takes a groupId, 1–256 numbers and an optional line, and returns added/notAdded", () => {
+    const { inputSchema, outputSchema, annotations } = toolConfig("add_group_participants");
+    const input = z.object(inputSchema).strict();
+    assert.equal(
+      input.safeParse({ groupId: "grp_1", participants: ["+14155550101"] }).success,
+      true,
+    );
+    assert.equal(
+      input.safeParse({ groupId: "grp_1", participants: ["+14155550101"], fromNumber: "Support" })
+        .success,
+      true,
+    );
+    assert.equal(input.safeParse({ groupId: "grp_1", participants: [] }).success, false);
+    assert.equal(
+      input.safeParse({
+        groupId: "grp_1",
+        participants: Array.from({ length: 257 }, () => "+14155550101"),
+      }).success,
+      false,
+    );
+    assert.equal(input.safeParse({ participants: ["+14155550101"] }).success, false);
+    const output = z.object(outputSchema as z.ZodRawShape);
+    assert.equal(
+      output.safeParse({
+        added: ["+14155550101"],
+        notAdded: [
+          { number: "+14155550102", reason: "already_member" },
+          { number: null, reason: "not_added" },
+        ],
+      }).success,
+      true,
+    );
+    // Safe to retry, and it never removes anyone.
+    assert.equal(annotations?.idempotentHint, true);
+    assert.equal(annotations?.destructiveHint, false);
+    assert.equal(annotations?.readOnlyHint, false);
+  });
+
   it("list_groups declares a group's description and photo; list_messages declares senderName", () => {
     const groups = toolConfig("list_groups").outputSchema?.groups as z.ZodArray<
       z.ZodObject<z.ZodRawShape>

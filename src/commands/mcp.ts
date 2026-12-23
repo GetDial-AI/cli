@@ -14,5 +14,9 @@ export async function runMcp(): Promise<number> {
     transport.onclose = () => resolve();
     process.stdin.on("close", resolve);
   });
+  // The caller exits the process next, and stdout to a pipe is asynchronous on macOS: a
+  // response still being written (tools/list is over 128 KB) would be cut off mid-line.
+  // An empty write's callback runs once everything queued before it has been flushed.
+  await new Promise<void>((resolve) => process.stdout.write("", () => resolve()));
   return 0;
 }
