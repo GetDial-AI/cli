@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from "../api.ts";
+import { apiDelete, apiGet, apiPost } from "../api.ts";
 import { maybeAuth, resolveFromSelector } from "./auth.ts";
 import { DialError } from "./errors.ts";
 
@@ -206,4 +206,84 @@ export async function addGroupParticipants(
     throw new DialError(code, res.error, res.status);
   }
   return { added: res.data.added ?? [], notAdded: res.data.notAdded ?? [] };
+}
+
+/** Someone whose admin role did not change. `number` is null when the line could not name them. */
+export type GroupAdminNotChanged = {
+  number: string | null;
+  /** `not_member`, `not_promoted` or `not_demoted`; treat an unrecognized one like the last two. */
+  reason: string;
+};
+
+export type PromotedAdmins = { promoted: string[]; notPromoted: GroupAdminNotChanged[] };
+export type DemotedAdmins = { demoted: string[]; notDemoted: GroupAdminNotChanged[] };
+
+type GroupAdminsOpts = {
+  participants: string[];
+  /** Flexible ref: number id, owned E.164, or nickname. Exclusive with fromNumberId. */
+  fromNumber?: string;
+  fromNumberId?: string;
+};
+
+async function changeGroupAdmins<T>(
+  method: "POST" | "DELETE",
+  groupId: string,
+  opts: GroupAdminsOpts,
+): Promise<T> {
+  const auth = maybeAuth();
+  const explicitFrom = opts.fromNumber !== undefined || opts.fromNumberId !== undefined;
+  const from = explicitFrom ? resolveFromSelector(auth, opts) : {};
+  const path = `/api/v1/groups/${encodeURIComponent(groupId)}/admins`;
+  const body = { participants: opts.participants, ...from };
+  const res =
+    method === "POST"
+      ? await apiPost<T>(path, body, auth?.apiKey)
+      : await apiDelete<T>(path, body, auth?.apiKey);
+  if (!res.ok) {
+    // As for an add: the server's message is passed through, only the code is mapped. A 403
+    // keeps the server's own code (group_admin_required).
+    const serverCode = (res.body as { code?: unknown } | undefined)?.code;
+    const code =
+      res.status === 404
+        ? "not_found"
+        : res.status === 400
+          ? "bad_request"
+          : res.status === 403
+            ? typeof serverCode === "string"
+              ? serverCode
+              : "admin_change_failed"
+            : res.status === 409
+              ? "no_line_in_group"
+              : res.status === 429
+                ? "rate_limited"
+                : res.status === 503
+                  ? "whatsapp_unavailable"
+                  : "admin_change_failed";
+    throw new DialError(code, res.error, res.status);
+  }
+  return res.data;
+}
+
+/**
+ * Make members of a WhatsApp group admins, from one of the account's lines in it that is an admin.
+ * POST /api/v1/groups/{id}/admins. Safe to retry: promoting an admin changes nothing.
+ */
+export async function promoteGroupParticipants(
+  groupId: string,
+  opts: GroupAdminsOpts,
+): Promise<PromotedAdmins> {
+  const data = await changeGroupAdmins<Partial<PromotedAdmins>>("POST", groupId, opts);
+  return { promoted: data.promoted ?? [], notPromoted: data.notPromoted ?? [] };
+}
+
+/**
+ * Make admins of a WhatsApp group members again; they stay in the group. DELETE
+ * /api/v1/groups/{id}/admins. Safe to retry: demoting a member changes nothing.
+ */
+export async function demoteGroupParticipants(
+  groupId: string,
+  opts: GroupAdminsOpts,
+): Promise<DemotedAdmins> {
+  const data = await changeGroupAdmins<Partial<DemotedAdmins>>("DELETE", groupId, opts);
+  return { demoted: data.demoted ?? [], notDemoted: data.notDemoted ?? [] };
 }

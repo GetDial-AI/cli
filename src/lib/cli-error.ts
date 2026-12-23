@@ -14,6 +14,9 @@ const EXIT_1_CODES = new Set([
   // Only admins may add members to the group, and none of the account's lines in it is one.
   // Nothing was sent; no retry changes it.
   "group_admin_only",
+  // Only group admins may change who is an admin, and none of the account's lines in it is one.
+  // Nothing was sent; no retry changes it.
+  "group_admin_required",
 ]);
 
 /**

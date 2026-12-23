@@ -96,6 +96,37 @@ describe("mcp tools", () => {
     assert.equal(annotations?.readOnlyHint, true);
   });
 
+  for (const [name, changed, notChanged, destructive] of [
+    ["promote_group_participants", "promoted", "notPromoted", false],
+    ["demote_group_participants", "demoted", "notDemoted", true],
+  ] as const) {
+    it(`${name} takes a groupId, 1–256 numbers and an optional line, and returns ${changed}/${notChanged}`, () => {
+      const { inputSchema, outputSchema, annotations } = toolConfig(name);
+      const input = z.object(inputSchema).strict();
+      assert.equal(
+        input.safeParse({ groupId: "grp_1", participants: ["+14155550101"], fromNumber: "Support" })
+          .success,
+        true,
+      );
+      assert.equal(input.safeParse({ groupId: "grp_1", participants: [] }).success, false);
+      assert.equal(input.safeParse({ participants: ["+14155550101"] }).success, false);
+      const output = z.object(outputSchema as z.ZodRawShape);
+      assert.equal(
+        output.safeParse({
+          [changed]: ["+14155550101"],
+          [notChanged]: [
+            { number: "+14155550102", reason: "not_member" },
+            { number: null, reason: "some_future_reason" },
+          ],
+        }).success,
+        true,
+      );
+      // Safe to retry; only a demote takes something away.
+      assert.equal(annotations?.idempotentHint, true);
+      assert.equal(annotations?.destructiveHint, destructive);
+    });
+  }
+
   it("add_group_participants takes a groupId, 1–256 numbers and an optional line, and returns added/notAdded", () => {
     const { inputSchema, outputSchema, annotations } = toolConfig("add_group_participants");
     const input = z.object(inputSchema).strict();

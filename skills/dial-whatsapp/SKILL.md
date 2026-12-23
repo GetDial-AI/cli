@@ -50,9 +50,11 @@ dial group create --channel whatsapp --name "Launch crew" --participant +1415555
 dial message --group <id> --body "Welcome!"
 dial group participants <id>   # who is in it: number, name, photo URL
 dial group add <id> +14155550199   # add people; safe to retry
+dial group promote <id> +14155550199   # make a member an admin; your line must be an admin
+dial group demote <id> +14155550199    # make an admin a member again
 ```
 
-Some participants may be left out (shown as `not added` with a reason). Message them one-to-one instead. A `504` means the group may still exist: check `dial group list` before retrying. `dial group add` is safe to retry (someone already in the group comes back as `already_member`); a `403 group_admin_only` means only admins can add members and none of your lines in the group is one.
+Some participants may be left out (shown as `not added` with a reason). Message them one-to-one instead. A `504` means the group may still exist: check `dial group list` before retrying. `dial group add` is safe to retry (someone already in the group comes back as `already_member`); a `403 group_admin_only` means only admins can add members and none of your lines in the group is one. `dial group promote` / `dial group demote` are safe to retry too; a `403 group_admin_required` means none of your lines in the group is an admin.
 
 ## Line status
 
