@@ -57,6 +57,11 @@ export type GroupParticipant = {
   name: string | null;
   /** URL of the member's photo, or null when they have none or it wasn't ready in time. */
   avatarUrl: string | null;
+  /**
+   * The member's role in the group (the creator is an admin too), or null when not known yet.
+   * Absent from a server before this field.
+   */
+  role?: "creator" | "admin" | "member" | null;
 };
 
 /**
@@ -227,15 +232,17 @@ type GroupAdminsOpts = {
   fromNumberId?: string;
 };
 
-async function changeGroupAdmins<T>(
+async function changeGroupMembers<T>(
   method: "POST" | "DELETE",
   groupId: string,
+  resource: "admins" | "participants",
   opts: GroupAdminsOpts,
+  failCode: string,
 ): Promise<T> {
   const auth = maybeAuth();
   const explicitFrom = opts.fromNumber !== undefined || opts.fromNumberId !== undefined;
   const from = explicitFrom ? resolveFromSelector(auth, opts) : {};
-  const path = `/api/v1/groups/${encodeURIComponent(groupId)}/admins`;
+  const path = `/api/v1/groups/${encodeURIComponent(groupId)}/${resource}`;
   const body = { participants: opts.participants, ...from };
   const res =
     method === "POST"
@@ -253,14 +260,14 @@ async function changeGroupAdmins<T>(
           : res.status === 403
             ? typeof serverCode === "string"
               ? serverCode
-              : "admin_change_failed"
+              : failCode
             : res.status === 409
               ? "no_line_in_group"
               : res.status === 429
                 ? "rate_limited"
                 : res.status === 503
                   ? "whatsapp_unavailable"
-                  : "admin_change_failed";
+                  : failCode;
     throw new DialError(code, res.error, res.status);
   }
   return res.data;
@@ -274,7 +281,13 @@ export async function promoteGroupParticipants(
   groupId: string,
   opts: GroupAdminsOpts,
 ): Promise<PromotedAdmins> {
-  const data = await changeGroupAdmins<Partial<PromotedAdmins>>("POST", groupId, opts);
+  const data = await changeGroupMembers<Partial<PromotedAdmins>>(
+    "POST",
+    groupId,
+    "admins",
+    opts,
+    "admin_change_failed",
+  );
   return { promoted: data.promoted ?? [], notPromoted: data.notPromoted ?? [] };
 }
 
@@ -286,6 +299,48 @@ export async function demoteGroupParticipants(
   groupId: string,
   opts: GroupAdminsOpts,
 ): Promise<DemotedAdmins> {
-  const data = await changeGroupAdmins<Partial<DemotedAdmins>>("DELETE", groupId, opts);
+  const data = await changeGroupMembers<Partial<DemotedAdmins>>(
+    "DELETE",
+    groupId,
+    "admins",
+    opts,
+    "admin_change_failed",
+  );
   return { demoted: data.demoted ?? [], notDemoted: data.notDemoted ?? [] };
+}
+
+/** Someone not removed from a group. `number` is null when the line could not name them. */
+export type GroupNotRemoved = {
+  number: string | null;
+  /**
+   * `not_member`: they are not in the group. `not_removed`: anything else — the group's creator,
+   * your own number, or WhatsApp declining. Treat an unrecognized value like `not_removed`.
+   */
+  reason: string;
+};
+
+export type RemovedParticipants = { removed: string[]; notRemoved: GroupNotRemoved[] };
+
+/**
+ * Remove people from a WhatsApp group, from one of the account's lines in it that is an admin.
+ * DELETE /api/v1/groups/{id}/participants.
+ *
+ * Shared by `dial group remove` and the local MCP `remove_group_participants` tool. Safe to
+ * retry: removing someone already out changes nothing. A 403 (`group_admin_required`) means none
+ * of the account's lines in the group is an admin; nothing was sent, and no retry changes it. A
+ * 409 (`no_line_in_group`) means none of the account's lines is in the group anymore. A 429 and
+ * a 503 (`whatsapp_unavailable`) are worth retrying later.
+ */
+export async function removeGroupParticipants(
+  groupId: string,
+  opts: GroupAdminsOpts,
+): Promise<RemovedParticipants> {
+  const data = await changeGroupMembers<Partial<RemovedParticipants>>(
+    "DELETE",
+    groupId,
+    "participants",
+    opts,
+    "remove_failed",
+  );
+  return { removed: data.removed ?? [], notRemoved: data.notRemoved ?? [] };
 }

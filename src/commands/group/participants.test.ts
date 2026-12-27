@@ -31,9 +31,10 @@ const PARTICIPANTS = [
     number: "+14155550101",
     name: "Ana",
     avatarUrl: "https://example.com/avatars/av_1.jpg",
+    role: "creator",
   },
-  { number: null, username: "sample.user_7", name: "Ben", avatarUrl: null },
-  { number: "+14155550102", name: null, avatarUrl: null },
+  { number: null, username: "sample.user_7", name: "Ben", avatarUrl: null, role: "admin" },
+  { number: "+14155550102", name: null, avatarUrl: null, role: null },
 ];
 
 async function serve(status: number, json: unknown) {
@@ -68,10 +69,10 @@ describe("group participants", () => {
     assert.equal(logged.length, 3);
     assert.match(
       logged[0],
-      /^\+14155550101\s+Ana\s+https:\/\/example\.com\/avatars\/av_1\.jpg\s+—$/,
+      /^\+14155550101\s+Ana\s+https:\/\/example\.com\/avatars\/av_1\.jpg\s+—\s+creator$/,
     );
-    assert.match(logged[1], /^—\s+Ben\s+—\s+sample\.user_7$/);
-    assert.match(logged[2], /^\+14155550102\s+—\s+—\s+—$/);
+    assert.match(logged[1], /^—\s+Ben\s+—\s+sample\.user_7\s+admin$/);
+    assert.match(logged[2], /^\+14155550102\s+—\s+—\s+—\s+—$/);
     const out = logged.join("\n");
     assert.ok(!out.includes("null"), `a null field must not print as "null": ${out}`);
   });

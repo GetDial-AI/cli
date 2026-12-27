@@ -9,8 +9,9 @@ export const listGroupParticipantsTool: ToolModule = {
   config: {
     title: "List Group Participants",
     description:
-      "List who is in a WhatsApp group: each member's number, the name they set on WhatsApp, and " +
-      "their photo URL. Your own numbers in the group are included. It fails when the list isn't available in " +
+      "List who is in a WhatsApp group: each member's number, their WhatsApp username, the name they " +
+      "set on WhatsApp, their photo URL, and their role (creator, admin or member). Your own numbers " +
+      "in the group are listed too. It fails when the list isn't available in " +
       "time — try again. It is refused, with no retry, " +
       "when none of your lines is in the group anymore. A member's number can be null " +
       "when the line has no number for them, and a photo is null when they have none or it wasn't " +

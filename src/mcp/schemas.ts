@@ -267,6 +267,13 @@ export const groupParticipantSchema = z.object({
     .string()
     .nullable()
     .describe("URL of the member's photo, or null when they have none or it wasn't ready in time"),
+  role: z
+    .enum(["creator", "admin", "member"])
+    .nullable()
+    .optional()
+    .describe(
+      "The member's role in the group (the creator is an admin too), or null when not known yet",
+    ),
 });
 
 /**
@@ -283,6 +290,23 @@ export const groupAdminNotChangedSchema = z.object({
     .string()
     .describe(
       "not_member: they are not in the group. not_promoted / not_demoted: WhatsApp did not change their role for another reason",
+    ),
+});
+
+/**
+ * Someone not removed from a group, as remove_group_participants returns them. Mirrors the hosted
+ * server's `groupNotRemovedSchema`. `reason` is a plain string so a value added later doesn't fail
+ * validation.
+ */
+export const groupNotRemovedSchema = z.object({
+  number: z
+    .string()
+    .nullable()
+    .describe("The participant, E.164 — null only when the line could not name them"),
+  reason: z
+    .string()
+    .describe(
+      "not_member: they are not in the group. not_removed: anything else — the group's creator, your own number, or WhatsApp declining",
     ),
 });
 

@@ -42,6 +42,7 @@ const TOOLS = new Set([
   "place_call",
   "promote_group_participants",
   "purchase_number",
+  "remove_group_participants",
   "remove_policy_entries",
   "reply_to_message",
   "send_message",
