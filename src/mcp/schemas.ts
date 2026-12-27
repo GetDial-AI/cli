@@ -223,6 +223,13 @@ export const groupSchema = z.object({
     .nullable()
     .optional()
     .describe("Who sent the most recent message, as its `from`: a participant, or your line"),
+  lastFromIdentifierType: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "What `lastFrom` is, with the same values as a message's fromIdentifierType; null when there is no message",
+    ),
   lastPhoneNumberId: z
     .string()
     .nullable()
@@ -245,6 +252,13 @@ export const groupParticipantSchema = z.object({
     .string()
     .nullable()
     .describe("The member's number, E.164 — null when the line has no number for them"),
+  username: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "The WhatsApp username the member set, or null. Someone with one can hide their number, so it can be all there is when number is null",
+    ),
   name: z
     .string()
     .nullable()
@@ -334,7 +348,17 @@ export const contactSchema = z.object({
 export const messageSchema = z
   .object({
     id: z.string(),
-    from: z.string().describe("Sender, E.164. On a group message, the participant who sent it"),
+    from: z
+      .string()
+      .describe(
+        "Sender: usually a phone number in E.164; fromIdentifierType says what it is. On a group message, the participant who sent it",
+      ),
+    fromIdentifierType: z
+      .string()
+      .optional()
+      .describe(
+        "What `from` is: e164 (a phone number), email, short_code, whatsapp_username, rcs_agent, anonymous, or unknown. Treat a value you don't recognize as unknown",
+      ),
     senderName: z
       .string()
       .nullable()
@@ -418,7 +442,15 @@ export const transcriptTurnSchema = z
 export const callSchema = z
   .object({
     id: z.string(),
-    from: z.string(),
+    from: z
+      .string()
+      .describe("Caller: usually a phone number in E.164; fromIdentifierType says what it is"),
+    fromIdentifierType: z
+      .string()
+      .optional()
+      .describe(
+        "What `from` is, with the same values as on a message: e164 for a phone number, anonymous for a caller who withheld theirs, or unknown",
+      ),
     to: z.string(),
     forwardedFrom: z
       .string()

@@ -18,7 +18,9 @@ export async function runGroupParticipants(opts: GroupParticipantsOptions): Prom
     for (const p of participants) {
       // Anything the API returned as null is a dash, as in `dial group list` — never the
       // literal "null", and never one field standing in for another.
-      console.log(`${p.number ?? "—"}  ${p.name ?? "—"}  ${p.avatarUrl ?? "—"}`);
+      console.log(
+        `${p.number ?? "—"}  ${p.name ?? "—"}  ${p.avatarUrl ?? "—"}  ${p.username ?? "—"}`,
+      );
     }
     return 0;
   } catch (e) {
