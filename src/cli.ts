@@ -23,6 +23,7 @@ import { runGroupCreate } from "./commands/group/create.ts";
 import { runGroupParticipants } from "./commands/group/participants.ts";
 import { runGroupAdd } from "./commands/group/add.ts";
 import { runGroupDemote, runGroupPromote } from "./commands/group/admins.ts";
+import { runGroupRemove } from "./commands/group/remove.ts";
 import { runLookup } from "./commands/lookup/lookup.ts";
 import { runContactsList } from "./commands/contacts/list.ts";
 import { runMessageSend } from "./commands/message/send.ts";
@@ -705,7 +706,7 @@ program
 const group = program
   .command("group")
   .description(
-    "Group conversations your lines are in, creating new ones, and adding people to them (WhatsApp).",
+    "Group conversations your lines are in, creating new ones, and adding and removing people (WhatsApp).",
   );
 
 group
@@ -720,7 +721,7 @@ group
 group
   .command("participants <groupId>")
   .description(
-    "List who is in a WhatsApp group: each member's number, name, photo URL and WhatsApp username (your own numbers in the group are listed too). GET /api/v1/groups/<id>/participants.",
+    "List who is in a WhatsApp group: each member's number, name, photo URL, WhatsApp username and role (your own numbers in the group are listed too). GET /api/v1/groups/<id>/participants.",
   )
   .option("--json", "machine-readable output")
   .action(async (groupId: string, opts) =>
@@ -782,6 +783,32 @@ group
   .action(async (groupId: string, numbers: string[], opts) =>
     process.exit(
       await runGroupAdd({
+        groupId,
+        numbers,
+        fromNumber: opts.fromNumber,
+        fromNumberId: opts.fromNumberId,
+        json: !!opts.json,
+      }),
+    ),
+  );
+
+group
+  .command("remove <groupId> <numbers...>")
+  .description(
+    "Remove people from a WhatsApp group. Your line must be an admin of the group. Safe to retry: removing someone already out changes nothing. DELETE /api/v1/groups/<id>/participants.",
+  )
+  .option(
+    "--from-number <ref>",
+    "your line in the group that removes them: id, owned E.164, or nickname (defaults to one of your lines in the group; exclusive with --from-number-id)",
+  )
+  .option(
+    "--from-number-id <id>",
+    "phoneNumberId of your line that removes them (defaults to one of your lines in the group; exclusive with --from-number)",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (groupId: string, numbers: string[], opts) =>
+    process.exit(
+      await runGroupRemove({
         groupId,
         numbers,
         fromNumber: opts.fromNumber,

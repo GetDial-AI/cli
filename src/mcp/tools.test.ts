@@ -82,7 +82,7 @@ describe("mcp tools", () => {
     );
   });
 
-  it("list_group_participants takes a groupId and declares each member's number, name and photo", () => {
+  it("list_group_participants takes a groupId and declares each member's number, name, photo and role", () => {
     const { inputSchema, outputSchema, annotations } = toolConfig("list_group_participants");
     const input = z.object(inputSchema);
     assert.equal(input.safeParse({ groupId: "grp_1" }).success, true);
@@ -93,12 +93,29 @@ describe("mcp tools", () => {
       participants.element.safeParse({ number: null, name: "Ana", avatarUrl: null }).success,
       true,
     );
+    for (const role of ["creator", "admin", "member", null]) {
+      assert.equal(
+        participants.element.safeParse({
+          number: "+14155550101",
+          name: "Ana",
+          avatarUrl: null,
+          role,
+        }).success,
+        true,
+      );
+    }
+    assert.equal(
+      participants.element.safeParse({ number: null, name: null, avatarUrl: null, role: "owner" })
+        .success,
+      false,
+    );
     assert.equal(annotations?.readOnlyHint, true);
   });
 
   for (const [name, changed, notChanged, destructive] of [
     ["promote_group_participants", "promoted", "notPromoted", false],
     ["demote_group_participants", "demoted", "notDemoted", true],
+    ["remove_group_participants", "removed", "notRemoved", true],
   ] as const) {
     it(`${name} takes a groupId, 1–256 numbers and an optional line, and returns ${changed}/${notChanged}`, () => {
       const { inputSchema, outputSchema, annotations } = toolConfig(name);
@@ -121,7 +138,7 @@ describe("mcp tools", () => {
         }).success,
         true,
       );
-      // Safe to retry; only a demote takes something away.
+      // Safe to retry; only a demote or a remove takes something away.
       assert.equal(annotations?.idempotentHint, true);
       assert.equal(annotations?.destructiveHint, destructive);
     });

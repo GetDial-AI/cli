@@ -36,6 +36,7 @@ export const OPERATIONAL_TOOL_NAMES = [
   "add_group_participants",
   "promote_group_participants",
   "demote_group_participants",
+  "remove_group_participants",
   "list_contacts",
   "lookup_number",
   "request_location",
