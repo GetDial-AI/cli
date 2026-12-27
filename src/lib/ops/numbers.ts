@@ -250,19 +250,17 @@ export async function resolveNumberId(ref: string): Promise<string> {
   return match.id;
 }
 
-/** Copy for the 404 both WhatsApp provisioning paths answer without WhatsApp access. */
-export const WHATSAPP_NOT_ENABLED =
-  "WhatsApp isn't enabled for this account yet. " +
-  "See https://docs.getdial.ai/documentation/capabilities/whatsapp to request access.";
+/** Copy for the 404 connecting WhatsApp answers: the number isn't one this account holds. */
+export const WHATSAPP_NO_NUMBER =
+  "This number isn't on your account, so WhatsApp can't be added to it. " +
+  "Run `dial number list` to see your numbers.";
 
 /**
  * Connect WhatsApp to a number the account already holds
  * (POST /api/v1/numbers/{id}/whatsapp).
  *
- * A 404 means one of two things — no such number, or no WhatsApp access — and the API
- * cannot distinguish them by design: to an account without access the endpoint does
- * not exist. Reported as the access message, because "not found" on a number the
- * caller just listed reads as a typo and sends them looking in the wrong place.
+ * WhatsApp is open to every account, so a 404 means one thing: the account doesn't hold this
+ * number (for example, it was released after it was listed).
  */
 export async function addWhatsappToNumber(numberId: string): Promise<PhoneNumberRow> {
   const auth = maybeAuth();
@@ -272,7 +270,7 @@ export async function addWhatsappToNumber(numberId: string): Promise<PhoneNumber
     auth?.apiKey,
   );
   if (!res.ok) {
-    if (res.status === 404) throw new DialError("whatsapp_unavailable", WHATSAPP_NOT_ENABLED, 404);
+    if (res.status === 404) throw new DialError("whatsapp_unavailable", WHATSAPP_NO_NUMBER, 404);
     throw new DialError("whatsapp_failed", res.error, res.status);
   }
   return res.data.number;

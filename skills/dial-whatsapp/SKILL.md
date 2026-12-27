@@ -9,7 +9,7 @@ Real phone numbers for AI agents: SMS, iMessage, WhatsApp, AI voice calls, and i
 
 This skill covers WhatsApp lines. It uses the `dial` CLI. For install, sign-in and every other verb, load the `dial-cli` skill, or fetch `https://getdial.ai/skills.md` if `dial` is not installed.
 
-WhatsApp is a channel on an iMessage line, not a separate kind of number. One number can send iMessage and WhatsApp, so you say which channel you mean on each message. WhatsApp is enabled per account: without access, the WhatsApp commands answer `404`.
+WhatsApp is a channel on an iMessage line, not a separate kind of number. One number can send iMessage and WhatsApp, so you say which channel you mean on each message. WhatsApp is open to every account. By default a line is inbound-first: it can message only people who have messaged it first, and anything else is refused with `403 whatsapp_inbound_first`.
 
 ## Get a WhatsApp line
 
