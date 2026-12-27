@@ -51,6 +51,8 @@ export async function listGroups(opts: { numberId?: string } = {}): Promise<Grou
 export type GroupParticipant = {
   /** The member's number, E.164 — null when the line has no number for them. */
   number: string | null;
+  /** The WhatsApp username the member set, or null. Absent from a server before this field. */
+  username?: string | null;
   /** The name the member set for themselves on WhatsApp, or null. */
   name: string | null;
   /** URL of the member's photo, or null when they have none or it wasn't ready in time. */

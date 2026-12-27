@@ -48,7 +48,7 @@ dial message --to +14155550123 --channel whatsapp --body "Hello over WhatsApp" -
 ```bash
 dial group create --channel whatsapp --name "Launch crew" --participant +14155550123 --participant +14155550188
 dial message --group <id> --body "Welcome!"
-dial group participants <id>   # who is in it: number, name, photo URL
+dial group participants <id>   # who is in it: number, name, photo URL, username
 dial group add <id> +14155550199   # add people; safe to retry
 dial group promote <id> +14155550199   # make a member an admin; your line must be an admin
 dial group demote <id> +14155550199    # make an admin a member again

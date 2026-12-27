@@ -32,7 +32,7 @@ const PARTICIPANTS = [
     name: "Ana",
     avatarUrl: "https://example.com/avatars/av_1.jpg",
   },
-  { number: null, name: "Ben", avatarUrl: null },
+  { number: null, username: "sample.user_7", name: "Ben", avatarUrl: null },
   { number: "+14155550102", name: null, avatarUrl: null },
 ];
 
@@ -66,9 +66,12 @@ describe("group participants", () => {
 
     assert.equal(await runGroupParticipants({ groupId: "grp_1", json: false }), 0);
     assert.equal(logged.length, 3);
-    assert.match(logged[0], /^\+14155550101\s+Ana\s+https:\/\/example\.com\/avatars\/av_1\.jpg$/);
-    assert.match(logged[1], /^—\s+Ben\s+—$/);
-    assert.match(logged[2], /^\+14155550102\s+—\s+—$/);
+    assert.match(
+      logged[0],
+      /^\+14155550101\s+Ana\s+https:\/\/example\.com\/avatars\/av_1\.jpg\s+—$/,
+    );
+    assert.match(logged[1], /^—\s+Ben\s+—\s+sample\.user_7$/);
+    assert.match(logged[2], /^\+14155550102\s+—\s+—\s+—$/);
     const out = logged.join("\n");
     assert.ok(!out.includes("null"), `a null field must not print as "null": ${out}`);
   });

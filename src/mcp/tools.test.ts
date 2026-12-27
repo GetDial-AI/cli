@@ -175,6 +175,10 @@ describe("mcp tools", () => {
       z.ZodObject<z.ZodRawShape>
     >;
     assert.ok("senderName" in messages.element.shape, "messageSchema is missing senderName");
+    assert.ok(
+      "fromIdentifierType" in messages.element.shape,
+      "messageSchema is missing fromIdentifierType",
+    );
   });
 
   it("get_call and list_calls declare failureReason in the call output schema", () => {
