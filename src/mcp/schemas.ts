@@ -357,7 +357,7 @@ export const messageSchema = z
       .string()
       .optional()
       .describe(
-        "What `from` is: e164 (a phone number), email, short_code, whatsapp_username, rcs_agent, or unknown. Treat a value you don't recognize as unknown",
+        "What `from` is: e164 (a phone number), email, short_code, whatsapp_username, rcs_agent, anonymous, or unknown. Treat a value you don't recognize as unknown",
       ),
     senderName: z
       .string()
@@ -442,7 +442,15 @@ export const transcriptTurnSchema = z
 export const callSchema = z
   .object({
     id: z.string(),
-    from: z.string(),
+    from: z
+      .string()
+      .describe("Caller: usually a phone number in E.164; fromIdentifierType says what it is"),
+    fromIdentifierType: z
+      .string()
+      .optional()
+      .describe(
+        "What `from` is, with the same values as on a message: e164 for a phone number, anonymous for a caller who withheld theirs, or unknown",
+      ),
     to: z.string(),
     forwardedFrom: z
       .string()
