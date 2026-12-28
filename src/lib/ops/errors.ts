@@ -17,6 +17,16 @@ export class DialError extends Error {
   }
 }
 
+/**
+ * `group_suspended` when the server refused because WhatsApp has suspended the group, else
+ * `fallback`. The server's own message is passed through either way.
+ */
+export function groupSuspendedOr(body: unknown, fallback: string): string {
+  return (body as { code?: unknown } | undefined)?.code === "group_suspended"
+    ? "group_suspended"
+    : fallback;
+}
+
 export function isDialError(e: unknown): e is DialError {
   return e instanceof DialError;
 }

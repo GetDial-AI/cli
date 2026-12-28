@@ -13,6 +13,8 @@ export const listGroupsTool: ToolModule = {
       "number, so it has an id of its own: pass it as groupId to send_message, or to list_messages to " +
       "read that conversation. Groups exist on WhatsApp lines and iMessage numbers. " +
       "A group's name can be null when it isn't available. " +
+      "`suspended` is true when WhatsApp has suspended the group: every change and message to it is " +
+      "refused with 409 group_suspended until it is lifted. " +
       "Pass `numberId` to list only the groups that number is in. " +
       "There is no join event: list again to see a group your line was just added to.",
     inputSchema: {

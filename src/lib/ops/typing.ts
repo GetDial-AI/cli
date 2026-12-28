@@ -1,6 +1,6 @@
 import { apiPost } from "../api.ts";
 import { maybeAuth, requireFromNumber } from "./auth.ts";
-import { DialError } from "./errors.ts";
+import { DialError, groupSuspendedOr } from "./errors.ts";
 
 /**
  * Show or clear a typing indicator (POST /api/v1/typing). iMessage numbers
@@ -48,6 +48,7 @@ export async function setTyping(opts: {
     },
     auth?.apiKey,
   );
-  if (!res.ok) throw new DialError("typing_failed", res.error, res.status);
+  if (!res.ok)
+    throw new DialError(groupSuspendedOr(res.body, "typing_failed"), res.error, res.status);
   return res.data;
 }

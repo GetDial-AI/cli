@@ -59,7 +59,7 @@ const inputSchema = {
     .min(1)
     .optional()
     .describe(
-      "A group conversation to send into (see list_groups), instead of a to number. The sending line comes from the group, so no from-number is needed, and neither is channel — the group already knows which one it is on, and naming a different one is refused. Provide exactly one of to or groupId",
+      "A group conversation to send into (see list_groups), instead of a to number. The sending line comes from the group, so no from-number is needed, and neither is channel — the group already knows which one it is on, and naming a different one is refused. A group WhatsApp has suspended is refused with 409 group_suspended. Provide exactly one of to or groupId",
     ),
   channel: z
     .enum(["sms", "imessage", "whatsapp"])

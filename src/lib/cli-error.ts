@@ -18,6 +18,9 @@ const EXIT_1_CODES = new Set([
   // lines in it is one.
   // Nothing was sent; no retry changes it.
   "group_admin_required",
+  // WhatsApp has suspended the group: changes and messages to it are refused. Nothing was sent;
+  // no retry changes it while it stays suspended.
+  "group_suspended",
 ]);
 
 /**

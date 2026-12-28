@@ -14,7 +14,8 @@ export const addGroupParticipantsTool: ToolModule = {
       "nothing is sent to WhatsApp. Returns `added` (the numbers now in the group) and `notAdded`, " +
       "each with a reason: privacy_restricted (their privacy settings only let contacts add them), " +
       "already_member, or not_added. Safe to retry: someone already in the group comes back as " +
-      "already_member. Only WhatsApp groups; an iMessage group is refused.",
+      "already_member. Only WhatsApp groups; an iMessage group is refused." +
+      " A group WhatsApp has suspended (`suspended` in list_groups) is refused with 409 group_suspended and nothing is sent.",
     inputSchema: {
       groupId: z.string().min(1).describe("The group's id, from list_groups"),
       participants: z

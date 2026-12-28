@@ -131,6 +131,56 @@ describe("ops/messages", () => {
     assert.equal(msg.status, "queued");
   });
 
+  it("sendMessage to a suspended group fails with group_suspended and the server's message", async () => {
+    api = await startMockApi((m, u) =>
+      m === "POST" && u === "/api/v1/messages"
+        ? {
+            status: 409,
+            json: {
+              code: "group_suspended",
+              error: "This group is suspended on WhatsApp, so nothing can be sent to it.",
+            },
+          }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    writeAuth({
+      apiKey: "sk",
+      accountId: "a",
+      email: "e",
+      phoneNumber: "+15550000",
+      phoneNumberId: "pn_1",
+    });
+    await assert.rejects(sendMessage({ groupId: "grp_1", body: "hi" }), (e: unknown) => {
+      assert.ok(isDialError(e));
+      assert.equal(e.code, "group_suspended");
+      assert.equal(e.status, 409);
+      assert.match(e.message, /suspended on WhatsApp/);
+      return true;
+    });
+  });
+
+  it("sendMessage keeps send_failed for any other refusal", async () => {
+    api = await startMockApi((m, u) =>
+      m === "POST" && u === "/api/v1/messages"
+        ? { status: 409, json: { code: "whatsapp_offline", error: "WhatsApp is offline." } }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    writeAuth({
+      apiKey: "sk",
+      accountId: "a",
+      email: "e",
+      phoneNumber: "+15550000",
+      phoneNumberId: "pn_1",
+    });
+    await assert.rejects(sendMessage({ to: "+15551111", body: "hi" }), (e: unknown) => {
+      assert.ok(isDialError(e));
+      assert.equal(e.code, "send_failed");
+      return true;
+    });
+  });
+
   it("sendMessage sends an explicit fromNumber ref instead of fromNumberId", async () => {
     let seenBody = "";
     api = await startMockApi((m, u, body) => {

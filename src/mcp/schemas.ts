@@ -199,6 +199,12 @@ export const groupSchema = z.object({
     .describe(
       "URL of the group's photo, or null when it has none, it wasn't ready in time, or it's an iMessage group",
     ),
+  suspended: z
+    .boolean()
+    .optional()
+    .describe(
+      "True when WhatsApp has suspended the group: every change and message to it is refused (409 group_suspended). Always false on iMessage groups",
+    ),
   createdAt: z
     .string()
     .optional()

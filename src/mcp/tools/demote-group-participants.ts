@@ -13,7 +13,8 @@ export const demoteGroupParticipantsTool: ToolModule = {
       "numbers in the group must be an admin; when none is, it is refused (403 group_admin_required) " +
       "and nothing is sent to WhatsApp. Returns `demoted` (the numbers that are members now) and " +
       "`notDemoted`, each with a reason: not_member (they are not in the group) or not_demoted. Safe " +
-      "to retry: demoting a member changes nothing. Only WhatsApp groups; an iMessage group is refused.",
+      "to retry: demoting a member changes nothing. Only WhatsApp groups; an iMessage group is refused." +
+      " A group WhatsApp has suspended (`suspended` in list_groups) is refused with 409 group_suspended and nothing is sent.",
     inputSchema: {
       groupId: z.string().min(1).describe("The group's id, from list_groups"),
       participants: z
