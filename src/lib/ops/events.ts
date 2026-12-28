@@ -36,9 +36,18 @@ export async function waitForEvent(opts: WaitForInput): Promise<WaitForResult> {
     regexes: opts.regexes.map(parseRegexArg),
   };
 
-  const status = supervisorStatus();
-  if (status.installed && status.running) return waitFromLog(spec, opts);
+  if (listenServiceRunning()) return waitFromLog(spec, opts);
   return waitFromApi(spec, opts);
+}
+
+function listenServiceRunning(): boolean {
+  try {
+    const status = supervisorStatus();
+    return status.installed && status.running;
+  } catch {
+    // Unsupported platform (e.g. Windows): there is no listen service to read from.
+    return false;
+  }
 }
 
 async function waitFromLog(spec: MatchSpec, opts: WaitForInput): Promise<WaitForResult> {
