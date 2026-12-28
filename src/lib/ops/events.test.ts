@@ -48,6 +48,29 @@ describe("ops/events", () => {
     assert.ok(r.line?.includes("message.received"));
   });
 
+  it("uses the API long-poll on a platform with no listen service", async () => {
+    api = await startMockApi((m, u) =>
+      m === "POST" && u === "/api/v1/events/wait"
+        ? { status: 200, json: { event: { type: "message.received", to: "+1" } } }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    const original = process.platform;
+    Object.defineProperty(process, "platform", { value: "win32", configurable: true });
+    try {
+      const r = await waitForEvent({
+        eventType: "message.received",
+        fields: [],
+        regexes: [],
+        timeoutSeconds: 5,
+      });
+      assert.equal(r.source, "api");
+      assert.equal(r.timedOut, false);
+    } finally {
+      Object.defineProperty(process, "platform", { value: original, configurable: true });
+    }
+  });
+
   it("times out (source api) when the poll keeps returning 408", async () => {
     api = await startMockApi((m, u) =>
       m === "POST" && u === "/api/v1/events/wait"

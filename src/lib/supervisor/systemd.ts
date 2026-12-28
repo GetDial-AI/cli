@@ -20,6 +20,25 @@ export function systemdUnitPath(): string {
   return join(homedir(), ".config", "systemd", "user", SYSTEMD_UNIT_NAME);
 }
 
+/** Escapes text for use inside a double-quoted systemd value: see systemd.syntax(7), systemd.unit(5). */
+function escapeQuoted(value: string): string {
+  return value.replace(/[\\"]/g, "\\$&").replaceAll("%", "%%");
+}
+
+/**
+ * Renders argv as an ExecStart= command line, quoting only the words that need it.
+ * `$` is doubled in arguments but not in the executable path, where systemd does
+ * not expand variables and would keep both characters. See systemd.service(5).
+ */
+function renderExecStart(programArgs: string[]): string {
+  return programArgs
+    .map((arg, i) => {
+      const escaped = escapeQuoted(i === 0 ? arg : arg.replaceAll("$", () => "$$"));
+      return /[\s"'\\;]/.test(arg) ? `"${escaped}"` : escaped;
+    })
+    .join(" ");
+}
+
 export function renderSystemdUnit(params: { programArgs: string[] }): string {
   // systemd user units start with a minimal PATH; include node's bin dir so
   // dial's `#!/usr/bin/env node` shebang resolves.
@@ -31,8 +50,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-Environment="PATH=${nodeDir}:/usr/local/bin:/usr/bin:/bin"
-ExecStart=${params.programArgs.join(" ")}
+Environment="PATH=${escapeQuoted(nodeDir)}:/usr/local/bin:/usr/bin:/bin"
+ExecStart=${renderExecStart(params.programArgs)}
 Restart=on-failure
 RestartSec=10
 
