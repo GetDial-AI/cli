@@ -9,7 +9,7 @@ import {
   type ApiResult,
 } from "../api.ts";
 import { maybeAuth, resolveFromSelector } from "./auth.ts";
-import { DialError } from "./errors.ts";
+import { DialError, groupSuspendedOr } from "./errors.ts";
 
 export type MessageMediaItem = {
   id: string;
@@ -236,7 +236,8 @@ export async function sendMessage(opts: {
     }
     res = await apiPostMultipart<{ message: MessageRow }>("/api/v1/messages", form, auth?.apiKey);
   }
-  if (!res.ok) throw new DialError("send_failed", res.error, res.status);
+  if (!res.ok)
+    throw new DialError(groupSuspendedOr(res.body, "send_failed"), res.error, res.status);
   return res.data.message;
 }
 
@@ -307,6 +308,7 @@ export async function replyToMessage(opts: {
     payload,
     auth?.apiKey,
   );
-  if (!res.ok) throw new DialError("reply_failed", res.error, res.status);
+  if (!res.ok)
+    throw new DialError(groupSuspendedOr(res.body, "reply_failed"), res.error, res.status);
   return res.data.message;
 }

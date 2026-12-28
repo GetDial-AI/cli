@@ -76,6 +76,47 @@ describe("group list and the group/channel flags", () => {
     assert.match(out, /grp_2\s+imessage\s+—/);
   });
 
+  it("marks a suspended group, and --json carries suspended as the API sent it", async () => {
+    api = await startMockApi((m, u) =>
+      m === "GET" && u === "/api/v1/groups"
+        ? {
+            status: 200,
+            json: {
+              groups: [
+                {
+                  id: "grp_1",
+                  channel: "whatsapp",
+                  name: "Book club",
+                  suspended: true,
+                  createdAt: "2026-09-01T00:00:00Z",
+                },
+                {
+                  id: "grp_2",
+                  channel: "whatsapp",
+                  name: "Hikes",
+                  suspended: false,
+                  createdAt: "2026-09-02T00:00:00Z",
+                },
+              ],
+            },
+          }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    auth();
+
+    assert.equal(await runGroupList({ json: false }), 0);
+    const out = logged.join("\n");
+    assert.match(out, /grp_1\s+whatsapp\s+Book club\s+\(suspended\)/);
+    assert.ok(!/grp_2.*suspended/.test(out), `a group that isn't suspended has no marker: ${out}`);
+
+    logged = [];
+    assert.equal(await runGroupList({ json: true }), 0);
+    const body = JSON.parse(logged.at(-1) as string);
+    assert.equal(body.groups[0].suspended, true);
+    assert.equal(body.groups[1].suspended, false);
+  });
+
   it("--number-id sends numberId and narrows the list to that line", async () => {
     const seen: string[] = [];
     api = await startMockApi((m, u) => {

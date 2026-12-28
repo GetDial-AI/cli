@@ -1,6 +1,6 @@
 import { apiDelete, apiGet, apiPost } from "../api.ts";
 import { maybeAuth, resolveFromSelector } from "./auth.ts";
-import { DialError } from "./errors.ts";
+import { DialError, groupSuspendedOr } from "./errors.ts";
 
 export type GroupRow = {
   /** The group's Dial id — pass it as `--group` when sending or listing. */
@@ -21,6 +21,11 @@ export type GroupRow = {
    * an iMessage group.
    */
   avatarUrl?: string | null;
+  /**
+   * True when WhatsApp has suspended the group: changes and messages to it are refused with
+   * `group_suspended`. Always false on iMessage groups. Absent from a server before this field.
+   */
+  suspended?: boolean;
   /** When Dial first learned of the group — a join, or its first message. */
   createdAt: string;
 };
@@ -169,7 +174,8 @@ export type AddedParticipants = {
  * Safe to retry: someone already in the group comes back as `already_member`. A 403
  * (`group_admin_only`) means only admins may add members and none of the account's lines in
  * the group is one; nothing was sent, and no retry changes it. A 409 (`no_line_in_group`)
- * means none of the account's lines is in the group anymore. A 429 and a 503
+ * means none of the account's lines is in the group anymore, and a 409 (`group_suspended`) that
+ * WhatsApp has suspended the group. A 429 and a 503
  * (`whatsapp_unavailable`) are worth retrying later.
  */
 export async function addGroupParticipants(
@@ -204,7 +210,7 @@ export async function addGroupParticipants(
               ? serverCode
               : "add_failed"
             : res.status === 409
-              ? "no_line_in_group"
+              ? groupSuspendedOr(res.body, "no_line_in_group")
               : res.status === 429
                 ? "rate_limited"
                 : res.status === 503
@@ -262,7 +268,7 @@ async function changeGroupMembers<T>(
               ? serverCode
               : failCode
             : res.status === 409
-              ? "no_line_in_group"
+              ? groupSuspendedOr(res.body, "no_line_in_group")
               : res.status === 429
                 ? "rate_limited"
                 : res.status === 503
@@ -328,8 +334,9 @@ export type RemovedParticipants = { removed: string[]; notRemoved: GroupNotRemov
  * Shared by `dial group remove` and the local MCP `remove_group_participants` tool. Safe to
  * retry: removing someone already out changes nothing. A 403 (`group_admin_required`) means none
  * of the account's lines in the group is an admin; nothing was sent, and no retry changes it. A
- * 409 (`no_line_in_group`) means none of the account's lines is in the group anymore. A 429 and
- * a 503 (`whatsapp_unavailable`) are worth retrying later.
+ * 409 (`no_line_in_group`) means none of the account's lines is in the group anymore, and a 409
+ * (`group_suspended`) that WhatsApp has suspended the group. A 429 and a 503
+ * (`whatsapp_unavailable`) are worth retrying later.
  */
 export async function removeGroupParticipants(
   groupId: string,

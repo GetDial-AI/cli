@@ -55,7 +55,7 @@ dial group demote <id> +14155550199    # make an admin a member again
 dial group remove <id> +14155550199    # remove someone; your line must be an admin
 ```
 
-Some participants may be left out (shown as `not added` with a reason). Message them one-to-one instead. A `504` means the group may still exist: check `dial group list` before retrying. `dial group add` is safe to retry (someone already in the group comes back as `already_member`); a `403 group_admin_only` means only admins can add members and none of your lines in the group is one. `dial group promote` / `dial group demote` / `dial group remove` are safe to retry too; a `403 group_admin_required` means none of your lines in the group is an admin.
+Some participants may be left out (shown as `not added` with a reason). Message them one-to-one instead. A `504` means the group may still exist: check `dial group list` before retrying. `dial group add` is safe to retry (someone already in the group comes back as `already_member`); a `403 group_admin_only` means only admins can add members and none of your lines in the group is one. `dial group promote` / `dial group demote` / `dial group remove` are safe to retry too; a `403 group_admin_required` means none of your lines in the group is an admin. A `409 group_suspended` means WhatsApp has suspended the group (`suspended: true` in `dial group list --json`, `(suspended)` in its rows): every change and every message to it is refused and nothing is sent.
 
 ## Line status
 

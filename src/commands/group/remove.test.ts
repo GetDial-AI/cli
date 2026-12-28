@@ -180,6 +180,29 @@ describe("group remove", () => {
     assert.match(errored.join("\n"), /too often recently/);
   });
 
+  it("a 409 for a suspended group is group_suspended (exit 1), with the server's message", async () => {
+    await serve(409, {
+      code: "group_suspended",
+      error: "This group is suspended on WhatsApp, so it can't be changed.",
+    });
+    assert.equal(
+      await runGroupRemove({ groupId: "grp_1", numbers: ["+14155550101"], json: true }),
+      1,
+    );
+    assert.equal(JSON.parse(logged.at(-1) as string).code, "group_suspended");
+
+    await api?.close();
+    await serve(409, {
+      code: "group_suspended",
+      error: "This group is suspended on WhatsApp, so it can't be changed.",
+    });
+    assert.equal(
+      await runGroupRemove({ groupId: "grp_1", numbers: ["+14155550101"], json: false }),
+      1,
+    );
+    assert.match(errored.join("\n"), /suspended on WhatsApp/);
+  });
+
   it("a 502 is remove_failed (exit 2)", async () => {
     await serve(502, { error: "WhatsApp refused to remove them from the group." });
     assert.equal(

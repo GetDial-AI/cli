@@ -13,7 +13,8 @@ export const promoteGroupParticipantsTool: ToolModule = {
       "admin; when none is, it is refused (403 group_admin_required) and nothing is sent to WhatsApp. " +
       "Returns `promoted` (the numbers that are admins now) and `notPromoted`, each with a reason: " +
       "not_member (they are not in the group) or not_promoted. Safe to retry: promoting an admin " +
-      "changes nothing. Only WhatsApp groups; an iMessage group is refused.",
+      "changes nothing. Only WhatsApp groups; an iMessage group is refused." +
+      " A group WhatsApp has suspended (`suspended` in list_groups) is refused with 409 group_suspended and nothing is sent.",
     inputSchema: {
       groupId: z.string().min(1).describe("The group's id, from list_groups"),
       participants: z

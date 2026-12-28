@@ -15,7 +15,8 @@ export const removeGroupParticipantsTool: ToolModule = {
       "(they are not in the group) or not_removed (the group's creator, your own number, or WhatsApp " +
       "declining). Each number may make 5 remove requests per hour, and group changes from one number " +
       "must be 30 seconds apart; past either, it is refused with 429 and nothing is sent. Safe to retry: " +
-      "removing someone already out changes nothing. Only WhatsApp groups; an iMessage group is refused.",
+      "removing someone already out changes nothing. Only WhatsApp groups; an iMessage group is refused." +
+      " A group WhatsApp has suspended (`suspended` in list_groups) is refused with 409 group_suspended and nothing is sent.",
     inputSchema: {
       groupId: z.string().min(1).describe("The group's id, from list_groups"),
       participants: z
