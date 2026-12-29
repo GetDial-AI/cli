@@ -111,6 +111,12 @@ function parseForwardTo(value: string): string | null {
   return value;
 }
 
+/** `--help-reply <text|off>` → the text as typed, or null to go back to the standard reply. */
+function parseHelpReply(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === "" || trimmed.toLowerCase() === "off" ? null : value;
+}
+
 program
   .name("dial")
   .description("Dial CLI — set up your account and run the listen service.")
@@ -425,6 +431,11 @@ number
     "forward inbound calls to this phone number instead of answering them with the AI voice agent. `off` stops forwarding",
     parseForwardTo,
   )
+  .option(
+    "--help-reply <text|off>",
+    "the reply sent to anyone who texts HELP to this number, 20 to 320 characters (Virtual numbers only). `off` goes back to the standard reply",
+    parseHelpReply,
+  )
   .option("--json", "machine-readable output")
   .action(async (numberArg: string, opts) => {
     let maxCallDurationSeconds: number | null | undefined;
@@ -450,6 +461,7 @@ number
         whatsappAvatar: opts.whatsappAvatar,
         callingEnabled: opts.calling,
         forwardTo: opts.forwardTo,
+        helpReply: opts.helpReply,
         json: !!opts.json,
       }),
     );

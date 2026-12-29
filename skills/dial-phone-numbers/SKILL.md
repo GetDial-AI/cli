@@ -41,6 +41,7 @@ All on `dial number set <id|E.164|nickname>`:
 - `--nickname "Support line"`: a label for telling numbers apart (`""` clears it).
 - `--calling off` / `--calling on`: run the number messaging-only. Inbound calls aren't connected and `dial call` from it fails with `calling_disabled`. Messaging is unaffected.
 - `--forward-to +18005550100` / `--forward-to off`: ring inbound calls through to another phone instead of the AI voice answering.
+- `--help-reply "Acme: For help, email support@acme.com. Reply STOP to unsubscribe."` / `--help-reply off`: the reply to `HELP` texts, on Virtual numbers. `helpReplyStatus` is `pending` until Dial has set it up for the account.
 
 ## Limit who can call
 
