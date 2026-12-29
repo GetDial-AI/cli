@@ -1,8 +1,17 @@
-import { signup } from "../../lib/ops/account.ts";
+import { signup, type AcceptedCoupon } from "../../lib/ops/account.ts";
 import { isDialError } from "../../lib/ops/errors.ts";
 
 /** `dial auth login <email>` — the first step of both signing up and signing in. */
 export type AuthLoginOptions = { force?: boolean; json?: boolean; coupon?: string };
+
+/** What an accepted coupon gives, as the sentence after "accepted:". */
+export function couponGives(coupon: AcceptedCoupon): string {
+  const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+  const d = coupon.numberDiscount;
+  if (!d) return `${usd(coupon.amountCents)} will be added when your account is created.`;
+  const months = d.months === 1 ? "month" : `${d.months} months`;
+  return `one ${d.label} at ${usd(d.priceCents)}/mo for the first ${months}, counted from when you buy it.`;
+}
 
 export async function runAuthLogin(email: string, opts: AuthLoginOptions): Promise<number> {
   try {
@@ -26,9 +35,7 @@ export async function runAuthLogin(email: string, opts: AuthLoginOptions): Promi
     } else {
       console.log(`OTP sent to ${email}.`);
       if (coupon) {
-        console.log(
-          `Coupon ${coupon.code} accepted: $${(coupon.amountCents / 100).toFixed(2)} will be added when your account is created.`,
-        );
+        console.log(`Coupon ${coupon.code} accepted: ${couponGives(coupon)}`);
       }
       console.log(
         `Run \`dial auth verify-otp --code <code>\` once you have it (verificationId is stored locally).`,
