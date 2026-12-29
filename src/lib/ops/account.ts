@@ -144,8 +144,15 @@ export async function accountStatus(): Promise<DoctorReport> {
 
 // ---- signup ----------------------------------------------------------------
 
-/** The coupon credit the server accepted for a new account; credited once the account exists. */
-export type AcceptedCoupon = { code: string; amountCents: number };
+/**
+ * The coupon the server accepted for a new account, applied once the account exists: credit, or
+ * (`numberDiscount`, with `amountCents` 0) a lower price on the next number of one type it buys.
+ */
+export type AcceptedCoupon = {
+  code: string;
+  amountCents: number;
+  numberDiscount?: { item: string; label: string; priceCents: number; months: number };
+};
 
 export async function signup(opts: {
   email: string;
