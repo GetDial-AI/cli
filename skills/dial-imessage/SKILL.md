@@ -18,7 +18,6 @@ dial number purchase --include-imessage \
 ```
 
 - Ask the user before buying. `--explicit-programmatic-consent` is required: a short note that the account holder consented to provisioning programmatically.
-- iMessage numbers are pay-as-you-go only. An account on a flat-rate subscription is refused with `403`.
 - Setup is asynchronous. Wait for it rather than polling: `dial wait-for number.status_changed -f phoneNumberId=<id>` until the status is `ready` or `degraded`.
 
 ## Check before you send

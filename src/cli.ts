@@ -315,11 +315,11 @@ number
   )
   .option(
     "--local",
-    "buy a Local number: a real US carrier number that texts US numbers from day one (SMS only, $35/mo, ready at once, pay-as-you-go only). With --area-code it is taken only in that area code. WhatsApp can be added later with `dial number whatsapp`",
+    "buy a Local number: a real US carrier number that texts US numbers from day one (SMS only, $35/mo, ready at once). With --area-code it is taken only in that area code. WhatsApp can be added later with `dial number whatsapp`",
   )
   .option(
     "--include-imessage",
-    "provision an iMessage number (pay-as-you-go only; provisioned asynchronously — poll `dial number list` until ready)",
+    "provision an iMessage number (provisioned asynchronously — poll `dial number list` until ready)",
   )
   .option(
     "--whatsapp",

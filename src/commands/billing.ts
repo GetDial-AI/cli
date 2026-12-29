@@ -14,14 +14,6 @@ export async function runBilling(opts: BillingOptions): Promise<number> {
       return 0;
     }
     console.log(`balance:   ${usd(billing.balanceCents)}`);
-    if (billing.subscription) {
-      const s = billing.subscription;
-      const numbers = `${s.quantity} number${s.quantity === 1 ? "" : "s"}`;
-      const renewal = s.cancelAtPeriodEnd ? `cancels ${s.periodEnd}` : `renews ${s.periodEnd}`;
-      console.log(`plan:      subscribed (${s.interval}, ${numbers}) — ${renewal}`);
-    } else {
-      console.log(`plan:      pay-as-you-go`);
-    }
     if (billing.numbersReleaseAt) {
       console.log(
         `at risk:   balance is negative — all numbers release ${billing.numbersReleaseAt} for non-payment (top up to keep them)`,
@@ -30,9 +22,8 @@ export async function runBilling(opts: BillingOptions): Promise<number> {
     if (billing.numbers.length > 0) {
       console.log(`numbers:`);
       for (const n of billing.numbers) {
-        const mode = n.mode === "FIXED" ? "subscription" : "pay-as-you-go";
         const nick = n.nickname ? `  "${n.nickname}"` : "";
-        console.log(`  ${n.number}${nick}  ${mode}  id=${n.id}`);
+        console.log(`  ${n.number}${nick}  id=${n.id}`);
       }
     }
     if (billing.deposits.length > 0) {

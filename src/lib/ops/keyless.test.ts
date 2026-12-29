@@ -13,8 +13,8 @@ import { isDialError } from "./errors.ts";
 const BILLING = {
   balanceCents: 0,
   numbersReleaseAt: null,
-  subscription: null,
   numbers: [],
+  deposits: [],
   paymentMethods: [],
 };
 
