@@ -55,6 +55,15 @@ const inputSchema = {
         "leave it out); when no Local number is available at all, with local_unavailable (retrying shortly is safe). " +
         "Nothing is charged either way",
     ),
+  voiceCalls: z
+    .boolean()
+    .optional()
+    .describe(
+      "Buy the number with voice calls. With local: a Local number with voice calls ($50/mo, ready at once). " +
+        "With whatsapp alone: a WhatsApp line with voice calls ($165/mo). Calls reach US numbers, one at a time. " +
+        "Enabled per account; refused with 400 without access. Voice calls can also be added later to a Local " +
+        "number or WhatsApp line (dial number voice)",
+    ),
   callingEnabled: z
     .boolean()
     .optional()
@@ -84,6 +93,7 @@ export const purchaseNumberTool: ToolModule = {
         callingEnabled: args.callingEnabled as boolean | undefined,
         whatsapp: args.whatsapp as boolean | undefined,
         local: args.local as boolean | undefined,
+        voiceCalls: args.voiceCalls as boolean | undefined,
       }),
     }),
 };

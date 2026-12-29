@@ -57,6 +57,12 @@ export const phoneNumberSchema = z
       .describe(
         "Whether calling is switched on for this number, both directions. false → inbound calls are not connected and place_call from it fails with calling_disabled; messaging is unaffected",
       ),
+    voiceRequestedAt: z
+      .string()
+      .optional()
+      .describe(
+        "ISO-8601: when voice calls were asked for on this number; present only until they're live and call is in capabilities",
+      ),
     forwardTo: z
       .string()
       .nullable()

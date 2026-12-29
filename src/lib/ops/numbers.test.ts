@@ -6,8 +6,11 @@ import { join } from "node:path";
 import { writeAuth } from "../state.ts";
 import { startMockApi } from "../../test-utils.ts";
 import {
+  addVoiceToNumber,
   listNumbers,
   purchaseNumber,
+  VOICE_CALLS_FLAG_CONFLICT,
+  VOICE_CALLS_NOT_AVAILABLE,
   setNumberProperties,
   whatsappInProgress,
   WHATSAPP_NUMBERS_UNAVAILABLE,
@@ -403,6 +406,101 @@ describe("ops/numbers", () => {
     } catch (e) {
       assert.ok(isDialError(e) && e.code === "purchase_failed");
     }
+  });
+
+  for (const [label, opts, wanted] of [
+    ["a Local number", { local: true }, { type: "local", capabilities: ["sms", "call"] }],
+    ["a WhatsApp line", { whatsapp: true }, { capabilities: ["sms", "call", "whatsapp"] }],
+  ] as const) {
+    it(`--voice-calls buys ${label} with call in its capabilities`, async () => {
+      let sent: Record<string, unknown> = {};
+      api = await startMockApi((m, u, body) => {
+        if (m !== "POST" || u !== "/api/v1/numbers") return undefined;
+        sent = JSON.parse(body);
+        return {
+          status: 201,
+          json: { number: { id: "pn_2", number: "+14155550123", country: "US" } },
+        };
+      });
+      process.env.DIAL_API_URL = api.url;
+      signIn();
+      await purchaseNumber({
+        inboundInstruction: "x",
+        explicitProgrammaticConsent: "y",
+        voiceCalls: true,
+        ...opts,
+      });
+      for (const [k, v] of Object.entries(wanted)) assert.deepEqual(sent[k], v);
+    });
+  }
+
+  it("--voice-calls without --local or --whatsapp, or with iMessage, is refused before anything is sent", async () => {
+    let calls = 0;
+    api = await startMockApi(() => {
+      calls++;
+      return { status: 201, json: {} };
+    });
+    process.env.DIAL_API_URL = api.url;
+    signIn();
+    for (const extra of [{}, { includeImessage: true, whatsapp: true }]) {
+      await assert.rejects(
+        purchaseNumber({
+          inboundInstruction: "x",
+          explicitProgrammaticConsent: "y",
+          voiceCalls: true,
+          ...extra,
+        }),
+        (e) =>
+          isDialError(e) && e.code === "bad_request" && e.message === VOICE_CALLS_FLAG_CONFLICT,
+      );
+    }
+    assert.equal(calls, 0);
+  });
+
+  it("addVoiceToNumber posts to the number's voice path and returns the number", async () => {
+    api = await startMockApi((m, u) =>
+      m === "POST" && u === "/api/v1/numbers/pn_1/voice"
+        ? {
+            status: 202,
+            json: {
+              number: {
+                id: "pn_1",
+                number: "+14155550123",
+                country: "US",
+                voiceRequestedAt: "2026-12-29T12:00:00.000Z",
+              },
+            },
+          }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    signIn();
+    const n = await addVoiceToNumber("pn_1");
+    assert.equal(n.voiceRequestedAt, "2026-12-29T12:00:00.000Z");
+  });
+
+  it("addVoiceToNumber keeps the server's refusal, and names a 404 plainly", async () => {
+    api = await startMockApi((_m, u) => {
+      if (u === "/api/v1/numbers/pn_1/voice")
+        return { status: 400, json: { error: "This number already has voice calls." } };
+      if (u === "/api/v1/numbers/pn_x/voice") return { status: 404, json: { error: "Not found" } };
+      return undefined;
+    });
+    process.env.DIAL_API_URL = api.url;
+    signIn();
+    await assert.rejects(
+      addVoiceToNumber("pn_1"),
+      (e) =>
+        isDialError(e) &&
+        e.code === "voice_failed" &&
+        e.status === 400 &&
+        e.message === "This number already has voice calls.",
+    );
+    await assert.rejects(
+      addVoiceToNumber("pn_x"),
+      (e) =>
+        isDialError(e) && e.code === "voice_unavailable" && e.message === VOICE_CALLS_NOT_AVAILABLE,
+    );
   });
 
   it("warming_up counts as in progress; ready, failed and banned don't", () => {
