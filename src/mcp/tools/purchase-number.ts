@@ -33,7 +33,7 @@ const inputSchema = {
     .boolean()
     .optional()
     .describe(
-      'Provision an iMessage number (pay-as-you-go only; provisioned asynchronously — poll List Numbers until setupStatus is "ready")',
+      'Provision an iMessage number (provisioned asynchronously — poll List Numbers until setupStatus is "ready")',
     ),
   whatsapp: z
     .boolean()
@@ -49,7 +49,7 @@ const inputSchema = {
     .optional()
     .describe(
       'Buy a Local number: a real US carrier number that texts US numbers from day one (type "local"), ' +
-        "SMS only, $35/mo, ready at once, pay-as-you-go only. With areaCode it " +
+        "SMS only, $35/mo, ready at once. With areaCode it " +
         "is taken only in that area code. Can't be combined with includeImessage or whatsapp; WhatsApp can be added " +
         "to it later. With none in that area code the purchase is refused with not_found (try another area code or " +
         "leave it out); when no Local number is available at all, with local_unavailable (retrying shortly is safe). " +
