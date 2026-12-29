@@ -97,6 +97,13 @@ const inputSchema = {
     .describe(
       "Forward inbound calls to this phone number (E.164) instead of having the AI voice agent answer; the caller is connected when that phone answers, and the call ends if it is busy or doesn't answer. null stops forwarding. Ignored while calling is off. Omitted leaves it unchanged.",
     ),
+  helpReply: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'The text Dial sends back when someone texts HELP or INFO to this number, 20 to 320 characters. Include your brand name, a support contact and "Reply STOP to unsubscribe". null or an empty string goes back to the standard reply. Virtual numbers only. The first time an account uses it, helpReplyStatus is "pending" until Dial switches the account over. Omitted leaves it unchanged.',
+    ),
 };
 
 export const setNumberPropertiesTool: ToolModule = {
@@ -104,7 +111,7 @@ export const setNumberPropertiesTool: ToolModule = {
   config: {
     title: "Set Number Properties",
     description:
-      'Update a phone number\'s properties: its inbound instruction (the system prompt for inbound calls), inbound voice gender, inbound language, nickname, whether calling is switched on at all (callingEnabled), a phone to forward inbound calls to instead of the AI voice agent (forwardTo), and its display identity. For the display identity prefer `channel` ("imessage", "whatsapp", or "both") with `name`/`avatarUrl` — one call that keeps every channel\'s profile identical. The per-channel fields remain for when the profiles differ: firstName/lastName/avatarUrl for iMessage, whatsappName/whatsappAvatarUrl for WhatsApp-ready numbers. Provide at least one property, and don\'t mix `channel` with the per-channel fields. When an update targets both the iMessage and WhatsApp profiles, each channel succeeds or fails on its own: check `profileResults` in the result: each targeted channel is `updated` or `failed` (a failed channel is left unchanged; the rest of the update was saved). The call errors only when every targeted profile failed, and then nothing changed.',
+      'Update a phone number\'s properties: its inbound instruction (the system prompt for inbound calls), inbound voice gender, inbound language, nickname, whether calling is switched on at all (callingEnabled), a phone to forward inbound calls to instead of the AI voice agent (forwardTo), the reply to HELP texts (helpReply), and its display identity. For the display identity prefer `channel` ("imessage", "whatsapp", or "both") with `name`/`avatarUrl` — one call that keeps every channel\'s profile identical. The per-channel fields remain for when the profiles differ: firstName/lastName/avatarUrl for iMessage, whatsappName/whatsappAvatarUrl for WhatsApp-ready numbers. Provide at least one property, and don\'t mix `channel` with the per-channel fields. When an update targets both the iMessage and WhatsApp profiles, each channel succeeds or fails on its own: check `profileResults` in the result: each targeted channel is `updated` or `failed` (a failed channel is left unchanged; the rest of the update was saved). The call errors only when every targeted profile failed, and then nothing changed.',
     inputSchema,
     outputSchema: { number: phoneNumberSchema, profileResults: profileResultsSchema.optional() },
     annotations: { openWorldHint: true },
@@ -131,6 +138,7 @@ export const setNumberPropertiesTool: ToolModule = {
         ? { callingEnabled: args.callingEnabled as boolean }
         : {}),
       ...(args.forwardTo !== undefined ? { forwardTo: args.forwardTo as string | null } : {}),
+      ...(args.helpReply !== undefined ? { helpReply: args.helpReply as string | null } : {}),
       ...(args.whatsappAvatarUrl !== undefined
         ? { whatsappAvatar: args.whatsappAvatarUrl as string }
         : {}),

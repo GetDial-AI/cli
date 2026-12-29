@@ -64,6 +64,20 @@ export const phoneNumberSchema = z
       .describe(
         "E.164 number inbound calls are forwarded to instead of the AI voice agent answering, or null when the agent answers.",
       ),
+    helpReply: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "Text sent back to anyone who texts HELP or INFO to this number; null means the standard reply",
+      ),
+    helpReplyStatus: z
+      .enum(["pending", "active"])
+      .nullable()
+      .optional()
+      .describe(
+        "'pending' while Dial switches the account over and people still get the standard reply, 'active' once helpReply is what they get; null without a custom reply",
+      ),
     inboundCallPolicy: z
       .object({ id: z.string(), name: z.string(), scope: z.enum(["account", "numbers"]) })
       .nullable()

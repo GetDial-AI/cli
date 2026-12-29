@@ -175,6 +175,41 @@ describe("ops/numbers", () => {
     assert.deepEqual(JSON.parse(patchBody), { forwardTo: null });
   });
 
+  it("setNumberProperties sends helpReply, mapping null and an empty string to null (standard reply)", async () => {
+    let patchBody = "";
+    api = await startMockApi((m, u, body) => {
+      if (m === "GET" && u === "/api/v1/numbers")
+        return {
+          status: 200,
+          json: { numbers: [{ id: "pn_1", number: "+15550000", country: "US" }] },
+        };
+      if (m === "PATCH" && u === "/api/v1/numbers/pn_1") {
+        patchBody = body;
+        const helpReply = (JSON.parse(body) as { helpReply: string | null }).helpReply;
+        return {
+          status: 200,
+          json: { number: { id: "pn_1", number: "+15550000", country: "US", helpReply } },
+        };
+      }
+      return undefined;
+    });
+    process.env.DIAL_API_URL = api.url;
+    signIn();
+    const n = await setNumberProperties({
+      number: "+15550000",
+      helpReply: "Acme: For help, email support@acme.com.",
+    });
+    assert.deepEqual(JSON.parse(patchBody), {
+      helpReply: "Acme: For help, email support@acme.com.",
+    });
+    assert.equal(n.helpReply, "Acme: For help, email support@acme.com.");
+    const cleared = await setNumberProperties({ number: "+15550000", helpReply: null });
+    assert.deepEqual(JSON.parse(patchBody), { helpReply: null });
+    assert.equal(cleared.helpReply, null);
+    await setNumberProperties({ number: "+15550000", helpReply: "" });
+    assert.deepEqual(JSON.parse(patchBody), { helpReply: null });
+  });
+
   it("setNumberProperties throws bad_request when no properties are given", async () => {
     signIn();
     try {

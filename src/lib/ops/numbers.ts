@@ -63,6 +63,10 @@ export type PhoneNumberRow = {
    * answering, or null when the agent answers.
    */
   forwardTo?: string | null;
+  /** The text sent back to HELP or INFO texts, or null for the standard reply. */
+  helpReply?: string | null;
+  /** "pending" until Dial has set the custom reply up for the account, then "active"; null without one. */
+  helpReplyStatus?: "pending" | "active" | null;
   /**
    * The allow list screening inbound calls on the number (its own, else the
    * account-wide one), or null when every caller rings through.
@@ -319,6 +323,8 @@ export async function setNumberProperties(opts: {
    * answering. null or an empty string stops forwarding. Omit to leave unchanged.
    */
   forwardTo?: string | null;
+  /** The reply to HELP texts (20-320 chars). null or an empty string goes back to the standard reply. */
+  helpReply?: string | null;
 }): Promise<PhoneNumberRow & { profileResults?: ProfileResults }> {
   const body: Record<string, unknown> = {};
   if (opts.inboundInstruction !== undefined) body.inboundInstruction = opts.inboundInstruction;
@@ -336,6 +342,7 @@ export async function setNumberProperties(opts: {
   if (opts.callingEnabled !== undefined) body.callingEnabled = opts.callingEnabled;
   // Empty string stops forwarding → send null, the one "off" spelling on the wire.
   if (opts.forwardTo !== undefined) body.forwardTo = opts.forwardTo || null;
+  if (opts.helpReply !== undefined) body.helpReply = opts.helpReply || null;
   if (opts.whatsappName !== undefined) body.whatsappName = opts.whatsappName;
   // A URL avatar goes in the JSON body; a local file forces multipart (below).
   // Read + validate the file up front, before any API round-trip, so a bad
@@ -353,7 +360,7 @@ export async function setNumberProperties(opts: {
   if (Object.keys(body).length === 0 && !avatarFile && !whatsappAvatarFile) {
     throw new DialError(
       "bad_request",
-      "Provide at least one property to update (inboundInstruction, inboundVoiceGender, inboundLanguage, nickname, maxCallDurationSeconds, calling, forwardTo, channel with name/avatar, firstName, lastName, avatar, whatsappName, or whatsappAvatar).",
+      "Provide at least one property to update (inboundInstruction, inboundVoiceGender, inboundLanguage, nickname, maxCallDurationSeconds, calling, forwardTo, helpReply, channel with name/avatar, firstName, lastName, avatar, whatsappName, or whatsappAvatar).",
     );
   }
   const auth = maybeAuth();

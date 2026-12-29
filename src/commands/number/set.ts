@@ -35,6 +35,8 @@ export type NumberSetOptions = {
   callingEnabled?: boolean;
   /** E.164 number inbound calls are forwarded to instead of the AI voice agent; null stops forwarding; undefined leaves it unchanged. */
   forwardTo?: string | null;
+  /** The reply to HELP texts; null goes back to the standard reply; undefined leaves it unchanged. */
+  helpReply?: string | null;
   json: boolean;
 };
 
@@ -58,6 +60,7 @@ export async function runNumberSet(opts: NumberSetOptions): Promise<number> {
       ...(opts.avatar !== undefined ? { avatar: opts.avatar } : {}),
       ...(opts.callingEnabled !== undefined ? { callingEnabled: opts.callingEnabled } : {}),
       ...(opts.forwardTo !== undefined ? { forwardTo: opts.forwardTo } : {}),
+      ...(opts.helpReply !== undefined ? { helpReply: opts.helpReply } : {}),
       ...(opts.whatsappName !== undefined ? { whatsappName: opts.whatsappName } : {}),
       ...(opts.whatsappAvatar !== undefined ? { whatsappAvatar: opts.whatsappAvatar } : {}),
     });
@@ -79,6 +82,10 @@ export async function runNumberSet(opts: NumberSetOptions): Promise<number> {
       // Printed alongside calling for the same reason: "who picks up?" is the
       // other half of that question.
       console.log(`  forward to:            ${n.forwardTo ?? "off (AI voice agent answers)"}`);
+      if (n.helpReply) {
+        const pending = n.helpReplyStatus === "pending" ? " (pending: being set up by Dial)" : "";
+        console.log(`  reply to HELP:         ${n.helpReply}${pending}`);
+      }
       const hasIdentity = n.firstName != null || n.lastName != null || n.avatarUrl != null;
       if (hasIdentity) {
         console.log(
