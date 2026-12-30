@@ -296,9 +296,9 @@ export async function addWhatsappToNumber(numberId: string): Promise<PhoneNumber
 }
 
 /**
- * Ask for voice calls on a US Local number or WhatsApp line bought without them. Asynchronous:
- * it can take up to 1 business day; the number carries `voiceRequestedAt` until `call` joins its
- * capabilities. Nothing is charged until the calls are live.
+ * Add voice calls to a US Local number or WhatsApp line bought without them. The number comes back
+ * either with the calls on (`call` in its capabilities, charged at once) or with them requested
+ * (`voiceRequestedAt` set until `call` joins its capabilities). Nothing is charged until they're live.
  */
 export async function addVoiceToNumber(numberId: string): Promise<PhoneNumberRow> {
   const auth = maybeAuth();

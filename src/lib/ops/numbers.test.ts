@@ -479,6 +479,18 @@ describe("ops/numbers", () => {
     assert.equal(n.voiceRequestedAt, "2026-12-29T12:00:00.000Z");
   });
 
+  it("addVoiceToNumber returns the number with calls on when they're added at once", async () => {
+    api = await startMockApi((m, u) =>
+      m === "POST" && u === "/api/v1/numbers/pn_1/voice"
+        ? { status: 200, json: { number: { id: "pn_1", number: "+14155550123", country: "US", capabilities: ["sms", "call"] } } }
+        : undefined,
+    );
+    process.env.DIAL_API_URL = api.url;
+    signIn();
+    const n = await addVoiceToNumber("pn_1");
+    assert.equal(n.voiceRequestedAt, undefined);
+  });
+
   it("addVoiceToNumber keeps the server's refusal, and names a 404 plainly", async () => {
     api = await startMockApi((_m, u) => {
       if (u === "/api/v1/numbers/pn_1/voice")

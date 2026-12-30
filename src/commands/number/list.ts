@@ -16,7 +16,7 @@ export function formatNumberLine(n: PhoneNumberRow, defaultNumberId: string | nu
   const forward = n.forwardTo ? `  forward:${n.forwardTo}` : "";
   // Shown whenever the number has a WhatsApp track, so a warming or failed one is visible.
   const whatsapp = n.whatsapp ? `  whatsapp:${n.whatsapp.status}` : "";
-  // Voice calls asked for and not live yet (`dial number voice`): the wait is up to a business day.
+  // Voice calls requested and not live yet (`dial number voice`).
   const voice = n.voiceRequestedAt ? "  voice:requested" : "";
   // A number Dial moved onto a new line: the old E.164 still routes to the live one.
   const replaces = n.replaces?.length

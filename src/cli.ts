@@ -367,7 +367,7 @@ number
 number
   .command("voice <number>")
   .description(
-    "Add voice calls to a Local number or WhatsApp line you already hold. Can take up to 1 business day. POST /api/v1/numbers/<id>/voice.",
+    "Add voice calls to a Local number or WhatsApp line you already hold: on at once, or requested. POST /api/v1/numbers/<id>/voice.",
   )
   .option("--json", "machine-readable output")
   .action(async (number: string, opts) =>
