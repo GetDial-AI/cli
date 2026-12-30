@@ -30,7 +30,7 @@ dial number purchase \
 - `--explicit-programmatic-consent` is required: a short note that the account holder consented to provisioning programmatically.
 - Only US numbers can be provisioned at this time. `--area-code` is optional.
 - Add `--include-imessage` for an iMessage number (see the `dial-imessage` skill) and `--whatsapp` with it for a WhatsApp line (see the `dial-whatsapp` skill).
-- Add `--voice-calls` with `--local` or `--whatsapp` to buy that number with voice calls (enabled per account). `dial number voice <id|E.164|nickname>` adds them later to a US Local number or WhatsApp line: either at once, or as a request, and the number shows `voice:requested` until they're live.
+- Add `--voice-calls` with `--local` or `--whatsapp` to buy that number with voice calls. `dial number voice <id|E.164|nickname>` adds them later to a US Local number or WhatsApp line: either at once, or as a request, and the number shows `voice:requested` until they're live.
 - Purchases are not idempotent. After an ambiguous failure, run `dial number list` before retrying.
 
 ## Configure a number

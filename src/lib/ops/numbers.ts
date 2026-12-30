@@ -140,7 +140,7 @@ export async function purchaseNumber(opts: {
   callingEnabled?: boolean;
   /**
    * Voice calls on a Local number (capabilities ["sms","call"]) or a WhatsApp line
-   * (["sms","call","whatsapp"]). Needs `local` or `whatsapp` alone; enabled per account.
+   * (["sms","call","whatsapp"]). Needs `local` or `whatsapp` alone.
    */
   voiceCalls?: boolean;
   /**
@@ -239,7 +239,7 @@ export const VOICE_CALLS_FLAG_CONFLICT =
   "--voice-calls goes with --local or --whatsapp: standard and iMessage numbers already have voice calls.";
 
 export const VOICE_CALLS_NOT_AVAILABLE =
-  "Voice calls can't be added: no such number on this account, or voice calls aren't enabled for it.";
+  "Voice calls can't be added: no such number on this account.";
 
 export const WHATSAPP_NUMBERS_UNAVAILABLE =
   "WhatsApp numbers are temporarily unavailable. Nothing was bought or charged — it's safe to retry shortly.";

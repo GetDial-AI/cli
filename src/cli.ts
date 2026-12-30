@@ -328,7 +328,7 @@ number
   )
   .option(
     "--voice-calls",
-    "buy the number with voice calls: with --local, a Local number with voice calls ($50/mo); with --whatsapp, a WhatsApp line with voice calls ($165/mo). Calls reach US numbers, one at a time. Enabled per account. Can be added later with `dial number voice`",
+    "buy the number with voice calls: with --local, a Local number with voice calls ($50/mo); with --whatsapp, a WhatsApp line with voice calls ($165/mo). Calls reach US numbers, one at a time. Can be added later with `dial number voice`",
   )
   .option(
     "--calling <on|off>",

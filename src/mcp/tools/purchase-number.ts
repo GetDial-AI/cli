@@ -61,7 +61,7 @@ const inputSchema = {
     .describe(
       "Buy the number with voice calls. With local: a Local number with voice calls ($50/mo, ready at once). " +
         "With whatsapp alone: a WhatsApp line with voice calls ($165/mo). Calls reach US numbers, one at a time. " +
-        "Enabled per account; refused with 400 without access. Voice calls can also be added later to a Local " +
+        "Voice calls can also be added later to a Local " +
         "number or WhatsApp line (dial number voice)",
     ),
   callingEnabled: z
