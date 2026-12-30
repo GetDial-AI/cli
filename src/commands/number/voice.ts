@@ -9,7 +9,8 @@ export type NumberVoiceOptions = {
 };
 
 /** The calls are on now: charged at once. */
-export const VOICE_ADDED_NOTE = "calls are on. $15 was charged once, and the number bills $15/mo more from the next billing date.";
+export const VOICE_ADDED_NOTE =
+  "calls are on. $15 was charged once, and the number bills $15/mo more from the next billing date.";
 
 /** The calls were requested: no wait is promised, and the account is emailed if they go live. */
 export const VOICE_REQUESTED_NOTE =
