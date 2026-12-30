@@ -18,6 +18,8 @@ export type NumberPurchaseOptions = {
   local?: boolean;
   /** Whether calling is switched on for the new number; undefined → on. */
   callingEnabled?: boolean;
+  /** Voice calls on a Local number or WhatsApp line. */
+  voiceCalls?: boolean;
   json: boolean;
 };
 
@@ -33,6 +35,7 @@ export async function runNumberPurchase(opts: NumberPurchaseOptions): Promise<nu
       callingEnabled: opts.callingEnabled,
       whatsapp: opts.whatsapp,
       local: opts.local,
+      voiceCalls: opts.voiceCalls,
     });
     if (opts.json) {
       console.log(JSON.stringify({ ok: true, number: n }));
@@ -45,7 +48,9 @@ export async function runNumberPurchase(opts: NumberPurchaseOptions): Promise<nu
       // a surprising thing to discover later.
       if (n.callingEnabled === false) console.log(`  calling:  off (messaging only)`);
       // A Local number is ready at once; say what it is, since its kind decides what can be added.
-      if (opts.local) {
+      if (opts.local && opts.voiceCalls) {
+        console.log(`  type:     Local number with voice calls — texts US numbers from day one.`);
+      } else if (opts.local) {
         console.log(`  type:     Local number — texts US numbers from day one; SMS only.`);
       }
       // iMessage numbers provision asynchronously: the number is returned right

@@ -16,6 +16,8 @@ export function formatNumberLine(n: PhoneNumberRow, defaultNumberId: string | nu
   const forward = n.forwardTo ? `  forward:${n.forwardTo}` : "";
   // Shown whenever the number has a WhatsApp track, so a warming or failed one is visible.
   const whatsapp = n.whatsapp ? `  whatsapp:${n.whatsapp.status}` : "";
+  // Voice calls requested and not live yet (`dial number voice`).
+  const voice = n.voiceRequestedAt ? "  voice:requested" : "";
   // A number Dial moved onto a new line: the old E.164 still routes to the live one.
   const replaces = n.replaces?.length
     ? `  replaces:${n.replaces.map((r) => r.number).join(",")}`
@@ -23,7 +25,7 @@ export function formatNumberLine(n: PhoneNumberRow, defaultNumberId: string | nu
   const replacedBy = n.replacedBy ? `  replaced-by:${n.replacedBy.number}` : "";
   // Marked only when an allow list screens the number's inbound calls.
   const allowList = n.inboundCallPolicy ? `  allow-list:"${n.inboundCallPolicy.name}"` : "";
-  return `${n.number}  id=${n.id}  ${n.country}${nickname}${calling}${forward}${whatsapp}${allowList}${replaces}${replacedBy}${tag}`;
+  return `${n.number}  id=${n.id}  ${n.country}${nickname}${calling}${forward}${whatsapp}${voice}${allowList}${replaces}${replacedBy}${tag}`;
 }
 
 export async function runNumberList(opts: NumberListOptions): Promise<number> {

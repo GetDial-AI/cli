@@ -58,6 +58,8 @@ export type PhoneNumberRow = {
    * does not change when the switch is flipped.
    */
   callingEnabled?: boolean;
+  /** ISO-8601: when voice calls were asked for; present only until they're live. */
+  voiceRequestedAt?: string;
   /**
    * E.164 number inbound calls are forwarded to instead of the AI voice agent
    * answering, or null when the agent answers.
@@ -137,6 +139,11 @@ export async function purchaseNumber(opts: {
   /** Whether calling is switched on for the new number; omitted → on. */
   callingEnabled?: boolean;
   /**
+   * Voice calls on a Local number (capabilities ["sms","call"]) or a WhatsApp line
+   * (["sms","call","whatsapp"]). Needs `local` or `whatsapp` alone.
+   */
+  voiceCalls?: boolean;
+  /**
    * WhatsApp. Alone it buys a WhatsApp line (capabilities ["sms","whatsapp"]); alongside
    * includeImessage it adds WhatsApp to the new iMessage number.
    */
@@ -163,16 +170,22 @@ export async function purchaseNumber(opts: {
   if (opts.local && (opts.includeImessage || opts.whatsapp)) {
     throw new DialError("bad_request", LOCAL_FLAG_CONFLICT, 400);
   }
+  // Voice calls are bought on a Local number or a WhatsApp line only; standard and iMessage
+  // numbers already have them.
+  if (opts.voiceCalls && (opts.includeImessage || !(opts.local || opts.whatsapp))) {
+    throw new DialError("bad_request", VOICE_CALLS_FLAG_CONFLICT, 400);
+  }
   // iMessage and WhatsApp numbers ignore areaCode, so only send it for standard and Local numbers.
   if (opts.local) {
     body.type = "local";
+    if (opts.voiceCalls) body.capabilities = ["sms", "call"];
     // Strict for a Local number: taken only in that area code, else refused with 404.
     if (opts.areaCode) body.areaCode = opts.areaCode;
   } else if (opts.includeImessage) {
     body.capabilities = ["sms", "call", "imessage"];
     if (opts.whatsapp) body.whatsapp = true;
   } else if (opts.whatsapp) {
-    body.capabilities = ["sms", "whatsapp"];
+    body.capabilities = opts.voiceCalls ? ["sms", "call", "whatsapp"] : ["sms", "whatsapp"];
   } else if (opts.areaCode) {
     body.areaCode = opts.areaCode;
   }
@@ -221,6 +234,12 @@ export const LOCAL_NUMBERS_NONE_IN_AREA = (areaCode: string): string =>
 
 export const LOCAL_FLAG_CONFLICT =
   "A Local number can't be bought together with iMessage or WhatsApp. Buy it on its own; WhatsApp can be added to it later (`dial number whatsapp`).";
+
+export const VOICE_CALLS_FLAG_CONFLICT =
+  "--voice-calls goes with --local or --whatsapp: standard and iMessage numbers already have voice calls.";
+
+export const VOICE_CALLS_NOT_AVAILABLE =
+  "Voice calls can't be added: no such number on this account.";
 
 export const WHATSAPP_NUMBERS_UNAVAILABLE =
   "WhatsApp numbers are temporarily unavailable. Nothing was bought or charged — it's safe to retry shortly.";
@@ -272,6 +291,26 @@ export async function addWhatsappToNumber(numberId: string): Promise<PhoneNumber
   if (!res.ok) {
     if (res.status === 404) throw new DialError("whatsapp_unavailable", WHATSAPP_NO_NUMBER, 404);
     throw new DialError("whatsapp_failed", res.error, res.status);
+  }
+  return res.data.number;
+}
+
+/**
+ * Add voice calls to a US Local number or WhatsApp line bought without them. The number comes back
+ * either with the calls on (`call` in its capabilities, charged at once) or with them requested
+ * (`voiceRequestedAt` set until `call` joins its capabilities). Nothing is charged until they're live.
+ */
+export async function addVoiceToNumber(numberId: string): Promise<PhoneNumberRow> {
+  const auth = maybeAuth();
+  const res = await apiPost<{ number: PhoneNumberRow }>(
+    `/api/v1/numbers/${encodeURIComponent(numberId)}/voice`,
+    {},
+    auth?.apiKey,
+  );
+  if (!res.ok) {
+    if (res.status === 404)
+      throw new DialError("voice_unavailable", VOICE_CALLS_NOT_AVAILABLE, 404);
+    throw new DialError("voice_failed", res.error, res.status);
   }
   return res.data.number;
 }

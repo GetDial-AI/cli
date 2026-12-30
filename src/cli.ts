@@ -18,6 +18,7 @@ import { runNumberList } from "./commands/number/list.ts";
 import { runNumberPurchase } from "./commands/number/purchase.ts";
 import { runNumberSet } from "./commands/number/set.ts";
 import { runNumberWhatsapp } from "./commands/number/whatsapp.ts";
+import { runNumberVoice } from "./commands/number/voice.ts";
 import { runGroupList } from "./commands/group/list.ts";
 import { runGroupCreate } from "./commands/group/create.ts";
 import { runGroupParticipants } from "./commands/group/participants.ts";
@@ -326,6 +327,10 @@ number
     "buy a WhatsApp line (SMS + WhatsApp, no calls; $150/mo). With --include-imessage, an iMessage number with WhatsApp added ($300/mo). Inbound-first unless your account is enabled for outbound-first lines",
   )
   .option(
+    "--voice-calls",
+    "buy the number with voice calls: with --local, a Local number with voice calls ($50/mo); with --whatsapp, a WhatsApp line with voice calls ($165/mo). Calls reach US numbers, one at a time. Can be added later with `dial number voice`",
+  )
+  .option(
     "--calling <on|off>",
     'whether calling is switched on for the new number (default: on). "off" provisions a messaging-only line with no window in which it answers a call',
     parseCalling,
@@ -342,6 +347,7 @@ number
         includeImessage: !!opts.includeImessage,
         whatsapp: !!opts.whatsapp,
         local: !!opts.local,
+        voiceCalls: !!opts.voiceCalls,
         callingEnabled: opts.calling,
         json: !!opts.json,
       }),
@@ -356,6 +362,16 @@ number
   .option("--json", "machine-readable output")
   .action(async (number: string, opts) =>
     process.exit(await runNumberWhatsapp({ number, json: !!opts.json })),
+  );
+
+number
+  .command("voice <number>")
+  .description(
+    "Add voice calls to a Local number or WhatsApp line you already hold: on at once, or requested. POST /api/v1/numbers/<id>/voice.",
+  )
+  .option("--json", "machine-readable output")
+  .action(async (number: string, opts) =>
+    process.exit(await runNumberVoice({ number, json: !!opts.json })),
   );
 
 number
