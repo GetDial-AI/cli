@@ -324,7 +324,7 @@ number
   )
   .option(
     "--whatsapp",
-    "buy a WhatsApp line (SMS + WhatsApp, no calls; $150/mo). With --include-imessage, an iMessage number with WhatsApp added ($300/mo). Inbound-first unless your account is enabled for outbound-first lines",
+    "buy a WhatsApp line (SMS + WhatsApp, no calls; $150/mo). Inbound-first unless your account is enabled for outbound-first lines. With --include-imessage, an iMessage number with WhatsApp added ($300/mo), always inbound-first",
   )
   .option(
     "--voice-calls",
