@@ -40,9 +40,10 @@ const inputSchema = {
     .optional()
     .describe(
       "WhatsApp. Alone: a WhatsApp line (SMS + WhatsApp, no calls), ready at once; sends default to SMS, so pass " +
-        "channel 'whatsapp' to send WhatsApp. With includeImessage: an iMessage number with WhatsApp added. The line " +
-        "is inbound-first unless the account is enabled for outbound-first lines (whatsapp.mode): an inbound-first " +
-        "line can message only people who messaged it first, and anything else is refused with whatsapp_inbound_first",
+        "channel 'whatsapp' to send WhatsApp. The line is inbound-first unless the account is enabled for " +
+        "outbound-first lines (whatsapp.mode). With includeImessage: an iMessage number with WhatsApp added, always " +
+        "inbound-first. An inbound-first line can message only people who messaged it first, and anything else is " +
+        "refused with whatsapp_inbound_first",
     ),
   local: z
     .boolean()
