@@ -90,6 +90,10 @@ per call.
   `field: ["from=+14155550123"]`.
 - A verification code: `eventType: "message.received"` with a `regex` filter on
   the body, e.g. `["body=\\b\\d{4,8}\\b"]`, then read the code out of the body.
+  Use a Local number: on a Virtual number, codes from some services arrive with
+  `codeHidden: true` and • in place of the digits, which that filter won't
+  match. Wait without the `regex` filter there, and if `codeHidden` is true,
+  tell the user codes work on Local numbers.
 - A call finishing: `eventType: "call.ended"` with `field: ["callId=<call id>"]`.
 
 If it times out, call it again rather than switching to repeated

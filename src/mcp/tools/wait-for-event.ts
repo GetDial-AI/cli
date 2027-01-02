@@ -26,7 +26,9 @@ export const waitForEventTool: ToolModule = {
     title: "Wait For Event",
     description:
       "Block until a matching account event arrives. Reads the local listen log when the daemon " +
-      "is running, otherwise long-polls the REST API. Returns the event, or a timeout result.",
+      "is running, otherwise long-polls the REST API. Returns the event, or a timeout result. " +
+      "A message.received event with codeHidden true carried a verification code that Dial hid because " +
+      "the number is Virtual; codes work on Local numbers.",
     inputSchema,
     outputSchema: {
       source: z.string().nullable().describe('"log", "api", or null when nothing matched'),

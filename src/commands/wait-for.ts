@@ -1,5 +1,6 @@
 import { waitForEvent, type WaitForResult } from "../lib/ops/events.ts";
 import { isDialError } from "../lib/ops/errors.ts";
+import { CODE_HIDDEN_NOTE } from "./message/list.ts";
 
 export type WaitForOptions = {
   eventType: string;
@@ -28,6 +29,8 @@ export async function runWaitFor(opts: WaitForOptions): Promise<number> {
   // Hit: print the raw line and succeed.
   if (!r.timedOut && r.line != null) {
     process.stdout.write(`${r.line}\n`);
+    // On stderr, so stdout stays the event line alone for whatever parses it.
+    if (codeWasHidden(r.event)) console.error(CODE_HIDDEN_NOTE);
     return 0;
   }
 
@@ -63,6 +66,11 @@ export async function runWaitFor(opts: WaitForOptions): Promise<number> {
     );
   }
   return 2;
+}
+
+/** Whether a matched event is a text whose verification code Dial hid. */
+function codeWasHidden(event: unknown): boolean {
+  return (event as { data?: { codeHidden?: unknown } } | null)?.data?.codeHidden === true;
 }
 
 function fail(json: boolean, code: string, message: string, extra?: Record<string, unknown>): void {

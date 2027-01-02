@@ -411,6 +411,13 @@ export const messageSchema = z
       .nullish()
       .describe("The group this message belongs to, or null for a one-to-one conversation"),
     body: z.string(),
+    codeHidden: z
+      .boolean()
+      .optional()
+      .describe(
+        "True when the message carried a verification code that Dial hid because it arrived on a Virtual number; body shows • in its place. " +
+          "The code can't be recovered. Tell the user verification codes work on Local numbers (purchase_number with type local), then request a new code there",
+      ),
     channel: z.string().optional(),
     direction: z.string().optional(),
     status: statusSchema,

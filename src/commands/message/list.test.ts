@@ -10,6 +10,7 @@ import { runMessageList } from "./list.ts";
 let tmp: string;
 let api: { url: string; close: () => Promise<void> } | undefined;
 let logged: string[];
+let messages: Record<string, unknown>[];
 const realLog = console.log;
 
 const MESSAGES = [
@@ -44,10 +45,11 @@ describe("message list", () => {
     process.env.HOME = tmp;
     delete process.env.XDG_DATA_HOME;
     logged = [];
+    messages = MESSAGES;
     console.log = (...a: unknown[]) => void logged.push(a.join(" "));
     api = await startMockApi((m, u) =>
       m === "GET" && u.startsWith("/api/v1/messages")
-        ? { status: 200, json: { messages: MESSAGES } }
+        ? { status: 200, json: { messages } }
         : undefined,
     );
     process.env.DIAL_API_URL = api.url;
@@ -72,6 +74,18 @@ describe("message list", () => {
     assert.match(logged[0], /\+14155550101 \(Ana\) -> group grp_1 {2}see you there/);
     assert.match(logged[1], /\+14155550000 -> \+14155550102 {2}hello/);
     assert.ok(!logged.join("\n").includes("null"));
+  });
+
+  it("explains a hidden verification code once, under the list", async () => {
+    await runMessageList({ json: false });
+    assert.ok(!logged.join("\n").includes("Local number"));
+
+    logged = [];
+    const hidden = { ...MESSAGES[0], body: "Your verification code: ••••••", codeHidden: true };
+    messages = [hidden, hidden];
+    await runMessageList({ json: false });
+    assert.equal(logged.length, 3);
+    assert.match(logged[2], /hidden on Virtual numbers.*dial number purchase --local/);
   });
 
   it("--json passes senderName through", async () => {
