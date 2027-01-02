@@ -40,6 +40,8 @@ export type MessageRow = {
   /** The group this message belongs to, or null for a one-to-one conversation. */
   groupId?: string | null;
   body: string;
+  /** True when a verification code was hidden because the number is Virtual; `body` shows • instead. */
+  codeHidden?: boolean;
   direction?: string;
   channel: string;
   status: string;

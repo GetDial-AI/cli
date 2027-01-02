@@ -2,6 +2,10 @@ import { listMessages } from "../../lib/ops/messages.ts";
 import { isDialError } from "../../lib/ops/errors.ts";
 import { printDialError } from "../../lib/cli-error.ts";
 
+/** Printed once under a listing that shows a hidden code (•). */
+export const CODE_HIDDEN_NOTE =
+  "note: • marks a verification code that is hidden on Virtual numbers. Codes work on Local numbers: dial number purchase --local";
+
 export type MessageListOptions = {
   numberId?: string;
   /** One group's conversation. Combines with the other filters. */
@@ -50,6 +54,7 @@ export async function runMessageList(opts: MessageListOptions): Promise<number> 
         `${m.createdAt}  ${(m.direction ?? "").padEnd(8)}  ${sender} -> ${destination}  ${text}${mediaTag}`,
       );
     }
+    if (messages.some((m) => m.codeHidden)) console.log(CODE_HIDDEN_NOTE);
     return 0;
   } catch (e) {
     if (isDialError(e)) return printDialError(opts.json, e);
